@@ -1,0 +1,18 @@
+# ESPHome
+.esphome/
+**/.esphome/
+esphome/secrets.yaml
+*.bin
+*.elf
+
+# Home Assistant / 本機設定
+secrets.yaml
+*.local.yaml
+
+# Python
+__pycache__/
+.venv/
+venv/
+
+# 系統
+.DS_Store
