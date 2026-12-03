@@ -1,0 +1,68 @@
+# RB5009 對外流量：從 Prometheus（snmp_exporter → job "Mikrotik"）讀出，給 HA 和 Tab5 用。
+# 安裝：複製到 /opt/hass/config/packages/network.yaml，重新啟動 HA 或重新載入 RESTful。
+#
+# pppoe-out 是對外的 PPPoE 介面：In = 下載，Out = 上傳。
+# rate() 會丟掉指標名稱，所以用 label_replace 加一個 dir 標籤分辨方向。
+
+rest:
+  # 即時速率，每 10 秒
+  - resource: http://192.168.88.3:9092/api/v1/query
+    params:
+      query: >-
+        label_replace(rate(ifHCInOctets{job="Mikrotik",ifName="pppoe-out"}[1m]) * 8, "dir", "in", "", "")
+        or
+        label_replace(rate(ifHCOutOctets{job="Mikrotik",ifName="pppoe-out"}[1m]) * 8, "dir", "out", "", "")
+    scan_interval: 10
+    timeout: 5
+    sensor:
+      - name: "網路下載速率"
+        unique_id: rb5009_wan_download_rate
+        unit_of_measurement: "Mbit/s"
+        device_class: data_rate
+        state_class: measurement
+        suggested_display_precision: 1
+        icon: mdi:download-network
+        value_template: >-
+          {% set rows = value_json.data.result | selectattr('metric.dir', 'eq', 'in') | list %}
+          {{ (rows[0].value[1] | float(0) / 1000000) | round(2) if rows else none }}
+      - name: "網路上傳速率"
+        unique_id: rb5009_wan_upload_rate
+        unit_of_measurement: "Mbit/s"
+        device_class: data_rate
+        state_class: measurement
+        suggested_display_precision: 1
+        icon: mdi:upload-network
+        value_template: >-
+          {% set rows = value_json.data.result | selectattr('metric.dir', 'eq', 'out') | list %}
+          {{ (rows[0].value[1] | float(0) / 1000000) | round(2) if rows else none }}
+
+  # 過去 24 小時用量，每 5 分鐘
+  - resource: http://192.168.88.3:9092/api/v1/query
+    params:
+      query: >-
+        label_replace(increase(ifHCInOctets{job="Mikrotik",ifName="pppoe-out"}[24h]), "dir", "in", "", "")
+        or
+        label_replace(increase(ifHCOutOctets{job="Mikrotik",ifName="pppoe-out"}[24h]), "dir", "out", "", "")
+    scan_interval: 300
+    timeout: 10
+    sensor:
+      - name: "網路 24 小時下載量"
+        unique_id: rb5009_wan_download_24h
+        unit_of_measurement: "GB"
+        device_class: data_size
+        state_class: measurement
+        suggested_display_precision: 1
+        icon: mdi:download
+        value_template: >-
+          {% set rows = value_json.data.result | selectattr('metric.dir', 'eq', 'in') | list %}
+          {{ (rows[0].value[1] | float(0) / 1000000000) | round(2) if rows else none }}
+      - name: "網路 24 小時上傳量"
+        unique_id: rb5009_wan_upload_24h
+        unit_of_measurement: "GB"
+        device_class: data_size
+        state_class: measurement
+        suggested_display_precision: 1
+        icon: mdi:upload
+        value_template: >-
+          {% set rows = value_json.data.result | selectattr('metric.dir', 'eq', 'out') | list %}
+          {{ (rows[0].value[1] | float(0) / 1000000000) | round(2) if rows else none }}
