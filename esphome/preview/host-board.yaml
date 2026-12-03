@@ -1,0 +1,32 @@
+# 預覽用：電腦上的視窗代替螢幕，不接 HA
+host:
+logger:
+  level: INFO
+api:
+
+display:
+  - platform: sdl
+    id: preview_display
+    auto_clear_enabled: false
+    update_interval: never
+    dimensions:
+      width: 1280
+      height: 720
+touchscreen:
+  - platform: sdl
+    id: preview_touch
+
+time:
+  - platform: host
+    id: ha_time
+    timezone: Asia/Taipei
+
+output:
+  - platform: template
+    id: fake_backlight_out
+    type: float
+    write_action: []
+light:
+  - platform: monochromatic
+    id: backlight
+    output: fake_backlight_out

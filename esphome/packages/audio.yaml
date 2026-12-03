@@ -1,0 +1,75 @@
+# 音訊：ES8388 播放（內建喇叭走 LINE1）、ES7210 雙麥克風
+i2s_audio:
+  - id: i2s_bus
+    i2s_lrclk_pin: GPIO29
+    i2s_bclk_pin: GPIO27
+    i2s_mclk_pin: GPIO30
+
+audio_adc:
+  - platform: es7210
+    id: es7210_adc
+    bits_per_sample: 16bit
+    sample_rate: 16000
+    mic_gain: 30dB
+
+audio_dac:
+  - platform: es8388
+    id: es8388_dac
+
+microphone:
+  - platform: i2s_audio
+    id: tab5_mic
+    i2s_din_pin: GPIO28
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    adc_type: external
+    correct_dc_offset: true
+
+speaker:
+  - platform: i2s_audio
+    id: tab5_speaker
+    i2s_dout_pin: GPIO26
+    audio_dac: es8388_dac
+    dac_type: external
+    channel: stereo
+    buffer_duration: 500ms
+    bits_per_sample: 16bit
+    sample_rate: 48000
+
+select:
+  - platform: es8388
+    dac_output:
+      id: es8388_dac_output
+      name: "Speaker Output"
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        # 內建喇叭接在 LINE1；預設值不是它，開機時切過去
+        - select.set:
+            id: es8388_dac_output
+            option: LINE1
+
+media_player:
+  - platform: speaker
+    id: tab5_player
+    name: "Speaker"
+    announcement_pipeline:
+      speaker: tab5_speaker
+      format: FLAC
+      sample_rate: 48000
+      num_channels: 1
+    on_announcement:
+      - if:
+          condition:
+            microphone.is_capturing: tab5_mic
+          then:
+            - micro_wake_word.stop:
+    on_idle:
+      - if:
+          condition:
+            not:
+              voice_assistant.is_running:
+          then:
+            - micro_wake_word.start:

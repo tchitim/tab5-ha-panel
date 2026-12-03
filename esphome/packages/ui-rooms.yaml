@@ -1,0 +1,56 @@
+# 房間：第一版先放各房間溫濕度；裝置磚等確定各房間的設備後再加
+lvgl:
+  pages:
+    - id: pg_rooms
+      bg_color: ${c_bg}
+      scrollable: false
+      widgets:
+        - label: { text: "房間", text_font: f28, x: 128, y: 26 }
+
+        - obj: &room_card
+            styles: st_card
+            scrollable: false
+            x: 128
+            y: 92
+            width: 357
+            height: 220
+            widgets:
+              - label: { text: "客廳", text_font: f24, x: 0, y: 0 }
+              - label: { id: rm_t0, text: "—", text_font: n64, x: 0, y: 48 }
+              - label: { text: "\U000F058E", text_font: i24, x: 0, y: 140, text_color: "${c_text2}" }
+              - label: { id: rm_h0, text: "", text_font: f24, x: 30, y: 136 }
+        - obj:
+            <<: *room_card
+            x: 509
+            widgets:
+              - label: { text: "主臥", text_font: f24, x: 0, y: 0 }
+              - label: { id: rm_t1, text: "—", text_font: n64, x: 0, y: 48 }
+              - label: { text: "\U000F058E", text_font: i24, x: 0, y: 140, text_color: "${c_text2}" }
+              - label: { id: rm_h1, text: "", text_font: f24, x: 30, y: 136 }
+        - obj:
+            <<: *room_card
+            x: 890
+            widgets:
+              - label: { text: "小班房", text_font: f24, x: 0, y: 0 }
+              - label: { id: rm_t2, text: "—", text_font: n64, x: 0, y: 48 }
+              - label: { text: "\U000F058E", text_font: i24, x: 0, y: 140, text_color: "${c_text2}" }
+              - label: { id: rm_h2, text: "", text_font: f24, x: 30, y: 136 }
+
+        - obj:
+            styles: st_card
+            scrollable: false
+            x: 128
+            y: 336
+            width: 1120
+            height: 352
+            bg_opa: TRANSP
+            border_width: 2
+            border_color: ${c_card2}
+            widgets:
+              - label:
+                  align: CENTER
+                  width: 800
+                  text_align: CENTER
+                  long_mode: WRAP
+                  text_color: ${c_text3}
+                  text: "燈光、冷氣、窗簾等裝置會放在這裡。\n告訴我每個房間有哪些設備就會加上。"

@@ -1,0 +1,97 @@
+# 字型。中日文用 bpp 2 控制 flash 大小（約 3.5 MB）；數字和圖示用 bpp 4 比較平滑。
+#
+# f20 / f24 / f36：動態文字（歌名、裝置名、HA 傳來的文字），完整繁中常用字＋日文假名與常用漢字＋拉丁擴充
+# f28：寫死在畫面上的標題，字集由 tools/ui_glyphs.py 產生
+# n*：Inter 數字
+# i*：Material Design Icons
+
+font:
+  - file: "gfonts://Noto Sans TC@500"
+    id: f20
+    size: 20
+    bpp: 2
+    glyphs: !include ../fonts/tc_glyphs.yaml
+    extras:
+      - file: "gfonts://Noto Sans JP@500"
+        glyphs: !include ../fonts/jp_glyphs.yaml
+      - file: "gfonts://Noto Sans@500"
+        glyphs: !include ../fonts/latin_glyphs.yaml
+
+  - file: "gfonts://Noto Sans TC@500"
+    id: f24
+    size: 24
+    bpp: 2
+    glyphs: !include ../fonts/tc_glyphs.yaml
+    extras:
+      - file: "gfonts://Noto Sans JP@500"
+        glyphs: !include ../fonts/jp_glyphs.yaml
+      - file: "gfonts://Noto Sans@500"
+        glyphs: !include ../fonts/latin_glyphs.yaml
+
+  - file: "gfonts://Noto Sans TC@700"
+    id: f36
+    size: 36
+    bpp: 2
+    glyphs: !include ../fonts/tc_glyphs.yaml
+    extras:
+      - file: "gfonts://Noto Sans JP@700"
+        glyphs: !include ../fonts/jp_glyphs.yaml
+      - file: "gfonts://Noto Sans@700"
+        glyphs: !include ../fonts/latin_glyphs.yaml
+
+  - file: "gfonts://Noto Sans TC@500"
+    id: f28
+    size: 28
+    bpp: 4
+    glyphs: !include ../fonts/ui_glyphs.yaml
+
+  # 數字
+  - file: "gfonts://Inter@300"
+    id: n120
+    size: 120
+    bpp: 4
+    glyphs: "0123456789:"
+  - file: "gfonts://Inter@300"
+    id: n64
+    size: 64
+    bpp: 4
+    glyphs: "0123456789°-—."
+  - file: "gfonts://Inter@600"
+    id: n44
+    size: 44
+    bpp: 4
+    glyphs: "0123456789.%°-— "
+
+  # 圖示
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: i24
+    size: 24
+    bpp: 4
+    glyphs: [
+      "\U000F0241", "\U000F0243", "\U000F05A9", "\U000F05AA", "\U000F0142", "\U000F0141",
+      "\U000F050F", "\U000F058E", "\U000F01DA", "\U000F0552", "\U000F04C3", "\U000F057E",
+      "\U000F040A", "\U000F03E4", "\U000F012C", "\U000F0156", "\U000F075A",
+      "\U000F0599", "\U000F0595", "\U000F0590", "\U000F0597", "\U000F0596", "\U000F0593",
+      "\U000F0591", "\U000F0594", "\U000F0598", "\U000F059D",
+    ]
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: i32
+    size: 32
+    bpp: 4
+    glyphs: [
+      "\U000F02DC", "\U000F075A", "\U000F0570", "\U000F048B", "\U000F036C",
+      "\U000F049D", "\U000F0456", "\U000F04AE", "\U000F04AD", "\U000F040A", "\U000F03E4",
+      "\U000F0156", "\U000F0381", "\U000F0425", "\U000F04B2", "\U000F17DB", "\U000F04C3",
+      "\U000F0D38", "\U000F012C", "\U000F0241", "\U000F0243", "\U000F0335",
+      "\U000F0142", "\U000F057E",
+    ]
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: i48
+    size: 48
+    bpp: 4
+    glyphs: [
+      "\U000F040A", "\U000F03E4", "\U000F036C", "\U000F0243", "\U000F04AE", "\U000F04AD",
+      "\U000F075A",
+      "\U000F0599", "\U000F0595", "\U000F0590", "\U000F0597", "\U000F0596", "\U000F0593",
+      "\U000F0591", "\U000F0594", "\U000F0598", "\U000F059D",
+    ]

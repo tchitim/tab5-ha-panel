@@ -1,0 +1,50 @@
+# 選配：HLK-LD2410C 人體存在雷達，接 Grove Port A（紅 5V、黑 GND、黃 G53 → 雷達 TX、白 G54 → 雷達 RX）
+# 有人：亮螢幕、離開待機畫面；沒人 2 分鐘：切待機畫面、調暗。
+# 在 tab5.yaml 的 packages 加一行：presence: !include packages/presence-ld2410.yaml
+
+uart:
+  - id: ld2410_uart
+    rx_pin: GPIO53
+    tx_pin: GPIO54
+    baud_rate: 256000
+    parity: NONE
+    stop_bits: 1
+
+ld2410:
+  id: radar
+  uart_id: ld2410_uart
+
+binary_sensor:
+  - platform: ld2410
+    ld2410_id: radar
+    has_target:
+      id: presence
+      name: "Desk Presence"
+      filters:
+        - delayed_off: 2min
+      on_press:
+        - light.turn_on: { id: backlight, brightness: !lambda 'return lv_slider_get_value(id(sy_bright)) / 100.0f;' }
+        - if:
+            condition:
+              lambda: 'return id(cur_page) == 9;'
+            then:
+              - script.execute: { id: nav, page: 0 }
+      on_release:
+        - if:
+            condition:
+              lambda: 'return id(auto_standby);'
+            then:
+              - script.execute: { id: nav, page: 9 }
+              - light.turn_on: { id: backlight, brightness: 15% }
+
+sensor:
+  - platform: ld2410
+    ld2410_id: radar
+    detection_distance:
+      name: "Radar Distance"
+
+switch:
+  - platform: ld2410
+    ld2410_id: radar
+    bluetooth:
+      name: "Radar Bluetooth"           # 用手機 App 調完參數後關掉

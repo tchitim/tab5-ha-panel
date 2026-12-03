@@ -1,0 +1,455 @@
+# 從 Home Assistant 收資料、更新畫面，以及送指令回 HA。
+# HA 的狀態一變就推過來（ESPHome API 訂閱），面板不輪詢。實體 ID 在 entities.yaml。
+
+esphome:
+  includes:
+    - tab5_ui.h
+
+globals:
+  - { id: music_active, type: bool, initial_value: "false" }
+  - { id: m_state, type: std::string, initial_value: '""' }
+  - { id: m_pos, type: float, initial_value: "NAN" }
+  - { id: m_dur, type: float, initial_value: "NAN" }
+  - { id: m_ts, type: float, initial_value: "NAN" }
+  - { id: m_title, type: std::string, initial_value: '""' }
+  - { id: m_artist, type: std::string, initial_value: '""' }
+  - { id: w_cond, type: std::string, initial_value: '""' }
+  - { id: w_temp, type: float, initial_value: "NAN" }
+
+text_sensor:
+  # ── 音樂 ──
+  - platform: homeassistant
+    id: ha_m_state
+    entity_id: ${e_music}
+    internal: true
+    on_value:
+      - lambda: |-
+          id(m_state) = x;
+          bool playing = (x == "playing");
+          id(music_active) = playing || x == "paused";
+          const char *icon = playing ? "\U000F03E4" : "\U000F040A";
+          lv_label_set_text(id(mu_play_i), icon);
+          lv_label_set_text(id(hm_np_pi), icon);
+          lv_label_set_text(id(sb_mini_pi), icon);
+          if (!id(music_active)) {
+            lv_label_set_text(id(hm_np_src), "沒有在播放");
+            lv_label_set_text(id(mu_title), "沒有在播放");
+          }
+      - script.execute: refresh_mini
+  - platform: homeassistant
+    id: ha_m_title
+    entity_id: ${e_music}
+    attribute: title
+    internal: true
+    on_value:
+      - lambda: |-
+          id(m_title) = x;
+          lv_label_set_text(id(mu_title), x.empty() ? "沒有在播放" : x.c_str());
+          lv_label_set_text(id(hm_np_title), x.c_str());
+      - script.execute: refresh_mini
+  - platform: homeassistant
+    id: ha_m_artist
+    entity_id: ${e_music}
+    attribute: artist
+    internal: true
+    on_value:
+      - lambda: |-
+          id(m_artist) = x;
+          lv_label_set_text(id(mu_artist), x.c_str());
+          lv_label_set_text(id(hm_np_artist), x.c_str());
+      - script.execute: refresh_mini
+  - platform: homeassistant
+    id: ha_music_album
+    entity_id: ${e_music}
+    attribute: album
+    internal: true
+    on_value:
+      - lvgl.label.update: { id: mu_album, text: !lambda return x; }
+  - platform: homeassistant
+    id: ha_music_source
+    entity_id: ${e_music}
+    attribute: source
+    internal: true
+    on_value:
+      - lvgl.label.update: { id: mu_src, text: !lambda return x; }
+  - platform: homeassistant
+    id: ha_m_output
+    entity_id: ${e_output}
+    internal: true
+    on_value:
+      - lvgl.label.update: { id: mu_out, text: !lambda return x; }
+      - lambda: |-
+          std::string s = id(music_active) ? "正在播放 · " + x : "沒有在播放";
+          lv_label_set_text(id(hm_np_src), s.c_str());
+          // 播放到：目前的選項加框
+          lv_obj_t *b[7] = {id(op_1), id(op_2), id(op_3), id(op_4), id(op_5), id(op_6), id(op_7)};
+          const char *names[7] = {"客廳聲霸", "書房", "藍牙小喇叭", "客廳+書房", "客廳+小喇叭", "書房+小喇叭", "全部"};
+          for (int i = 0; i < 7; i++) {
+            bool on = (x == names[i]);
+            lv_obj_set_style_border_color(b[i], lv_color_hex(on ? ${c_accent} : ${c_line}), 0);
+            lv_obj_set_style_border_width(b[i], on ? 2 : 1, 0);
+            lv_obj_set_style_bg_color(b[i], lv_color_hex(on ? ${c_accent_soft} : ${c_card2}), 0);
+          }
+  - platform: homeassistant
+    id: ha_music_shuffle
+    entity_id: ${e_music}
+    attribute: shuffle
+    internal: true
+    on_value:
+      - lambda: 'lv_obj_set_style_text_color(id(mu_shuffle_i), lv_color_hex(x == "True" || x == "true" ? ${c_accent} : ${c_text2}), 0);'
+  - platform: homeassistant
+    id: ha_music_repeat
+    entity_id: ${e_music}
+    attribute: repeat
+    internal: true
+    on_value:
+      - lambda: 'lv_obj_set_style_text_color(id(mu_repeat_i), lv_color_hex(x != "off" && !x.empty() ? ${c_accent} : ${c_text2}), 0);'
+  - platform: homeassistant
+    id: ha_m_cover
+    entity_id: ${e_music}
+    attribute: cover
+    internal: true
+    on_value:
+      - script.execute: { id: load_cover, url: !lambda return x; }
+
+  # ── 天氣 ──
+  - platform: homeassistant
+    id: ha_weather
+    entity_id: ${e_weather}
+    internal: true
+    on_value:
+      - lambda: |-
+          id(w_cond) = x;
+          lv_label_set_text(id(hm_w_icon), tab5::weather_icon(x));
+          lv_label_set_text(id(hm_w_cond), (std::string(tab5::weather_zh(x)) + " · 台北").c_str());
+      - script.execute: refresh_standby
+  - platform: homeassistant
+    id: ha_forecast_days
+    entity_id: ${e_forecast}
+    attribute: days
+    internal: true
+    on_value:
+      # 格式：星期|天氣|高|低;… 共五天
+      - lambda: |-
+          lv_obj_t *d[5] = {id(fc0_d), id(fc1_d), id(fc2_d), id(fc3_d), id(fc4_d)};
+          lv_obj_t *ic[5] = {id(fc0_i), id(fc1_i), id(fc2_i), id(fc3_i), id(fc4_i)};
+          lv_obj_t *h[5] = {id(fc0_h), id(fc1_h), id(fc2_h), id(fc3_h), id(fc4_h)};
+          lv_obj_t *l[5] = {id(fc0_l), id(fc1_l), id(fc2_l), id(fc3_l), id(fc4_l)};
+          auto days = tab5::split(x, ';');
+          for (int i = 0; i < 5; i++) {
+            std::vector<std::string> f = i < (int) days.size() ? tab5::split(days[i], '|') : std::vector<std::string>{};
+            bool ok = f.size() >= 4;
+            lv_label_set_text(d[i], ok ? f[0].c_str() : "");
+            lv_label_set_text(ic[i], ok ? tab5::weather_icon(f[1]) : "");
+            lv_label_set_text(h[i], ok ? (f[2] + "°").c_str() : "");
+            lv_label_set_text(l[i], ok ? (f[3] + "°").c_str() : "");
+          }
+
+binary_sensor:
+  - platform: homeassistant
+    id: ha_ups_on_battery
+    entity_id: ${e_ups_on_battery}
+    internal: true
+    trigger_on_initial_state: true
+    on_state:
+      - lambda: |-
+          bool batt = x;
+          lv_label_set_text(id(sb_ups_i), batt ? "\U000F0243" : "\U000F0241");
+          lv_label_set_text(id(sb_ups_t), batt ? "電池" : "市電");
+          lv_color_t c = lv_color_hex(batt ? ${c_warn} : ${c_ok});
+          lv_obj_set_style_text_color(id(sb_ups_i), c, 0);
+          lv_label_set_text(id(hm_ups_state), batt ? "電池供電" : "市電供電");
+          lv_obj_set_style_text_color(id(hm_ups_state), c, 0);
+          lv_label_set_text(id(sy_ups_state), batt ? "電池供電" : "市電供電");
+          lv_obj_set_style_text_color(id(sy_ups_state), c, 0);
+          lv_obj_set_style_bg_color(id(hm_ups_bar), c, LV_PART_INDICATOR);
+          lv_obj_set_style_arc_color(id(sy_ups_arc), c, LV_PART_INDICATOR);
+      - if:
+          condition:
+            lambda: 'return x;'
+          then:
+            - lvgl.widget.show: al_scrim
+            - light.turn_on: backlight
+          else:
+            - lvgl.widget.hide: al_scrim
+  - platform: homeassistant
+    id: ha_ups_replace
+    entity_id: ${e_ups_replace}
+    internal: true
+    trigger_on_initial_state: true
+    on_state:
+      - lambda: |-
+          lv_label_set_text(id(sy_ups_batt), x ? "需要更換" : "正常");
+          lv_obj_set_style_text_color(id(sy_ups_batt), lv_color_hex(x ? ${c_warn} : ${c_text}), 0);
+
+sensor:
+  # ── 音樂（數值） ──
+  - platform: homeassistant
+    id: ha_music_position
+    entity_id: ${e_music}
+    attribute: position
+    internal: true
+    on_value:
+      - lambda: 'id(m_pos) = x;'
+  - platform: homeassistant
+    id: ha_music_duration
+    entity_id: ${e_music}
+    attribute: duration
+    internal: true
+    on_value:
+      - lambda: |-
+          id(m_dur) = x;
+          lv_label_set_text(id(mu_dur), tab5::mmss(x).c_str());
+  - platform: homeassistant
+    id: ha_music_pos_ts
+    entity_id: ${e_music}
+    attribute: pos_ts
+    internal: true
+    on_value:
+      - lambda: 'id(m_ts) = x;'
+      - script.execute: refresh_progress
+  - platform: homeassistant
+    id: ha_music_volume
+    entity_id: ${e_music}
+    attribute: volume
+    internal: true
+    on_value:
+      - lambda: |-
+          if (std::isnan(x)) return;
+          int v = (int) lroundf(x * 100);
+          lv_slider_set_value(id(mu_vol), v, LV_ANIM_OFF);
+          lv_label_set_text(id(mu_vol_t), str_sprintf("%d%%", v).c_str());
+
+  # ── 天氣 ──
+  - platform: homeassistant
+    id: ha_weather_temperature
+    entity_id: ${e_weather}
+    attribute: temperature
+    internal: true
+    on_value:
+      - lambda: |-
+          id(w_temp) = x;
+          lv_label_set_text(id(hm_w_temp), tab5::num(x, 0, "°").c_str());
+      - script.execute: refresh_standby
+  - platform: homeassistant
+    id: ha_weather_humidity
+    entity_id: ${e_weather}
+    attribute: humidity
+    internal: true
+    on_value:
+      - lvgl.label.update:
+          id: hm_w_info
+          text: !lambda 'return "濕度 " + tab5::num(x, 0, "%");'
+
+  # ── UPS ──
+  - platform: homeassistant
+    id: ha_ups_charge
+    entity_id: ${e_ups_charge}
+    internal: true
+    on_value:
+      - lambda: |-
+          std::string s = tab5::num(x, 0, "%");
+          lv_label_set_text(id(hm_ups_charge), s.c_str());
+          lv_label_set_text(id(sy_ups_charge), s.c_str());
+          lv_label_set_text(id(al_charge), s.c_str());
+          int v = std::isnan(x) ? 0 : (int) x;
+          lv_bar_set_value(id(hm_ups_bar), v, LV_ANIM_OFF);
+          lv_bar_set_value(id(al_bar), v, LV_ANIM_OFF);
+          lv_arc_set_value(id(sy_ups_arc), v);
+  - platform: homeassistant
+    id: ha_ups_runtime
+    entity_id: ${e_ups_runtime}
+    internal: true
+    on_value:
+      - lambda: |-
+          lv_label_set_text(id(hm_ups_runtime), std::isnan(x) ? "" : ("剩 " + tab5::num(x, 0, " 分")).c_str());
+          lv_label_set_text(id(sy_ups_runtime), tab5::num(x, 0).c_str());
+          lv_label_set_text(id(al_runtime), tab5::num(x, 0).c_str());
+  - platform: homeassistant
+    id: ha_ups_load
+    entity_id: ${e_ups_load}
+    internal: true
+    on_value:
+      - lambda: |-
+          std::string s = tab5::num(x, 0, "%");
+          lv_label_set_text(id(sy_ups_load), s.c_str());
+          lv_label_set_text(id(al_load), s.c_str());
+  - platform: homeassistant
+    id: ha_ups_voltage
+    entity_id: ${e_ups_voltage}
+    internal: true
+    on_value:
+      - lvgl.label.update: { id: sy_ups_volt, text: !lambda 'return tab5::num(x, 0, " V");' }
+  - platform: homeassistant
+    id: ha_ups_temp
+    entity_id: ${e_ups_temp}
+    internal: true
+    on_value:
+      - lvgl.label.update: { id: sy_ups_temp, text: !lambda 'return tab5::num(x, 0, " °C");' }
+
+  # ── 網路 ──
+  - platform: homeassistant
+    id: ha_net_down
+    entity_id: ${e_net_down}
+    internal: true
+    on_value:
+      - lvgl.label.update: { id: sy_net_down, text: !lambda 'return tab5::num(x, x < 100 ? 1 : 0);' }
+  - platform: homeassistant
+    id: ha_net_up
+    entity_id: ${e_net_up}
+    internal: true
+    on_value:
+      - lvgl.label.update: { id: sy_net_up, text: !lambda 'return tab5::num(x, x < 100 ? 1 : 0);' }
+  - platform: homeassistant
+    id: ha_net_down_24h
+    entity_id: ${e_net_down_24h}
+    internal: true
+    on_value:
+      - script.execute: refresh_net24
+  - platform: homeassistant
+    id: ha_net_up_24h
+    entity_id: ${e_net_up_24h}
+    internal: true
+    on_value:
+      - script.execute: refresh_net24
+
+  # ── 室內溫濕度 ──
+  - platform: homeassistant
+    id: ha_living_temp
+    entity_id: ${e_living_temp}
+    internal: true
+    on_value: [ script.execute: { id: show_temp, room: 0, v: !lambda return x; } ]
+  - platform: homeassistant
+    id: ha_master_temp
+    entity_id: ${e_master_temp}
+    internal: true
+    on_value: [ script.execute: { id: show_temp, room: 1, v: !lambda return x; } ]
+  - platform: homeassistant
+    id: ha_kid_temp
+    entity_id: ${e_kid_temp}
+    internal: true
+    on_value: [ script.execute: { id: show_temp, room: 2, v: !lambda return x; } ]
+  - platform: homeassistant
+    id: ha_living_hum
+    entity_id: ${e_living_hum}
+    internal: true
+    on_value: [ script.execute: { id: show_hum, room: 0, v: !lambda return x; } ]
+  - platform: homeassistant
+    id: ha_master_hum
+    entity_id: ${e_master_hum}
+    internal: true
+    on_value: [ script.execute: { id: show_hum, room: 1, v: !lambda return x; } ]
+  - platform: homeassistant
+    id: ha_kid_hum
+    entity_id: ${e_kid_hum}
+    internal: true
+    on_value: [ script.execute: { id: show_hum, room: 2, v: !lambda return x; } ]
+
+script:
+  # ── 送指令回 HA ──
+  - id: music_cmd
+    parameters:
+      cmd: string
+      value: int
+    then:
+      - homeassistant.action:
+          action: script.tab5_music
+          data:
+            cmd: !lambda return cmd;
+            value: !lambda return value;
+  - id: pick_output
+    parameters:
+      option: string
+    then:
+      - lvgl.widget.hide: op_scrim
+      - lvgl.label.update: { id: mu_out, text: !lambda return option; }
+      - homeassistant.action:
+          action: input_select.select_option
+          data:
+            entity_id: ${e_output}
+            option: !lambda return option;
+
+  # ── 畫面更新 ──
+  - id: refresh_mini
+    then:
+      - lambda: |-
+          std::string t = id(m_title);
+          if (!id(m_artist).empty()) t += " · " + id(m_artist);
+          lv_label_set_text(id(sb_mini_t), t.c_str());
+          lv_label_set_text(id(sd_music), id(music_active) ? t.c_str() : "");
+          int p = id(cur_page);
+          if ((p == 2 || p == 3) && id(music_active)) lv_obj_remove_flag(id(sb_mini), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(sb_mini), LV_OBJ_FLAG_HIDDEN);
+  - id: refresh_progress
+    then:
+      - lambda: |-
+          float pos = id(m_pos), dur = id(m_dur);
+          if (std::isnan(pos) || std::isnan(dur) || dur <= 0) {
+            lv_bar_set_value(id(mu_prog), 0, LV_ANIM_OFF);
+            lv_label_set_text(id(mu_pos), "");
+            return;
+          }
+          auto now = id(ha_time).now();
+          if (id(m_state) == "playing" && now.is_valid() && !std::isnan(id(m_ts)))
+            pos += (float) now.timestamp - id(m_ts);
+          if (pos > dur) pos = dur;
+          if (pos < 0) pos = 0;
+          lv_bar_set_value(id(mu_prog), (int) (pos / dur * 1000), LV_ANIM_OFF);
+          lv_label_set_text(id(mu_pos), tab5::mmss(pos).c_str());
+  - id: refresh_standby
+    then:
+      - lambda: |-
+          std::string s = tab5::num(id(w_temp), 0, "° ") + tab5::weather_zh(id(w_cond));
+          lv_label_set_text(id(sd_weather), s.c_str());
+  - id: refresh_net24
+    then:
+      - lambda: |-
+          float d = id(ha_net_down_24h).state, u = id(ha_net_up_24h).state;
+          std::string s = "過去 24 小時：下載 " + tab5::num(d, 1, " GB") + "，上傳 " + tab5::num(u, 1, " GB");
+          lv_label_set_text(id(sy_net_24h), s.c_str());
+  - id: show_temp
+    parameters: { room: int, v: float }
+    then:
+      - lambda: |-
+          lv_obj_t *h[3] = {id(hm_t0), id(hm_t1), id(hm_t2)};
+          lv_obj_t *r[3] = {id(rm_t0), id(rm_t1), id(rm_t2)};
+          std::string s = tab5::num(v, 1, "°");
+          lv_color_t c = lv_color_hex(!std::isnan(v) && v > ${temp_high} ? ${c_warn} : ${c_text});
+          lv_label_set_text(h[room], s.c_str());
+          lv_label_set_text(r[room], s.c_str());
+          lv_obj_set_style_text_color(h[room], c, 0);
+          lv_obj_set_style_text_color(r[room], c, 0);
+  - id: show_hum
+    parameters: { room: int, v: float }
+    then:
+      - lambda: |-
+          lv_obj_t *h[3] = {id(hm_h0), id(hm_h1), id(hm_h2)};
+          lv_obj_t *r[3] = {id(rm_h0), id(rm_h1), id(rm_h2)};
+          bool high = !std::isnan(v) && v > ${hum_high};
+          std::string s = tab5::num(v, 0, "%") + (high ? " 偏濕" : "");
+          lv_color_t c = lv_color_hex(high ? ${c_warn} : ${c_text2});
+          lv_label_set_text(h[room], s.c_str());
+          lv_label_set_text(r[room], ("濕度 " + s).c_str());
+          lv_obj_set_style_text_color(h[room], c, 0);
+          lv_obj_set_style_text_color(r[room], lv_color_hex(high ? ${c_warn} : ${c_text}), 0);
+
+# 每秒：時鐘、日期、問候、進度
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(ha_time).now();
+          if (!t.is_valid()) return;
+          std::string hm = t.strftime("%H:%M");
+          lv_label_set_text(id(hm_clock), hm.c_str());
+          lv_label_set_text(id(sd_clock), hm.c_str());
+          lv_label_set_text(id(sb_time), hm.c_str());
+          std::string date = str_sprintf("%d 月 %d 日  星期%s", t.month, t.day_of_month, tab5::weekday_zh(t.day_of_week));
+          lv_label_set_text(id(hm_date), date.c_str());
+          lv_label_set_text(id(sd_date), date.c_str());
+          lv_label_set_text(id(hm_greet), t.hour < 11 ? "早安" : (t.hour < 18 ? "午安" : "晚安"));
+      - if:
+          condition:
+            lambda: 'return id(m_state) == "playing";'
+          then:
+            - script.execute: refresh_progress

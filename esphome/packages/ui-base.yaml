@@ -1,0 +1,599 @@
+# LVGL 根設定、共用樣式、導覽列、狀態列與覆蓋層（播放到、語音、停電）。
+# 版面：1280×720；導覽列 0..96；內容區從 x=128 開始，寬 1120，邊距 32。
+# 各頁在 ui-*.yaml。顏色對照 docs/design.md。
+
+substitutions:
+  c_bg: "0x0D1015"
+  c_rail: "0x11151B"
+  c_card: "0x161B22"
+  c_card2: "0x1E242E"
+  c_line: "0x2A323E"
+  c_text: "0xF3F5F8"
+  c_text2: "0xAAB3C2"
+  c_text3: "0x808A9B"
+  c_accent: "0x6AA6FF"
+  c_accent_soft: "0x1D2B42"
+  c_warn: "0xF5A524"
+  c_warn_soft: "0x3A2A10"
+  c_ok: "0x4CC38A"
+
+globals:
+  - id: cur_page
+    type: int
+    initial_value: "0"          # 0 首頁、1 音樂、2 房間、3 系統、9 待機
+  - id: auto_standby
+    type: bool
+    restore_value: true
+    initial_value: "true"
+
+lvgl:
+  displays: ${display_id}
+  rotation: ${lvgl_rotation}
+  color_depth: 16
+  buffer_size: 100%
+  default_font: f20
+  bg_color: ${c_bg}
+  log_level: WARN
+
+  style_definitions:
+    - id: st_card
+      bg_color: ${c_card}
+      bg_opa: COVER
+      radius: 28
+      border_width: 0
+      pad_all: 24
+      shadow_width: 0
+    - id: st_plain                  # 透明容器
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      radius: 0
+      shadow_width: 0
+    - id: st_chip
+      bg_color: ${c_card}
+      bg_opa: COVER
+      radius: 24
+      border_width: 0
+      pad_all: 0
+      shadow_width: 0
+    - id: st_t2
+      text_color: ${c_text2}
+    - id: st_scrim
+      bg_color: 0x05070A
+      bg_opa: 78%
+      border_width: 0
+      radius: 0
+      pad_all: 0
+
+  theme:
+    label:
+      text_color: ${c_text}
+    button:
+      bg_color: ${c_card2}
+      bg_opa: COVER
+      radius: 16
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
+      text_color: ${c_text}
+      pressed:
+        bg_color: ${c_line}
+    obj:
+      border_width: 0
+      scrollbar_mode: "OFF"
+    slider:
+      bg_color: ${c_line}
+      bg_opa: COVER
+      radius: 999
+      indicator:
+        bg_color: ${c_accent}
+        radius: 999
+      knob:
+        bg_color: ${c_text}
+        radius: 999
+        pad_all: 8
+    bar:
+      bg_color: ${c_line}
+      bg_opa: COVER
+      radius: 999
+      indicator:
+        bg_color: ${c_accent}
+        radius: 999
+
+  # 閒置一段時間沒人碰：切待機畫面（系統頁可關）
+  on_idle:
+    timeout: 5min
+    then:
+      - if:
+          condition:
+            lambda: 'return id(auto_standby) && id(cur_page) != 9;'
+          then:
+            - script.execute: { id: nav, page: 9 }
+
+  top_layer:
+    widgets:
+      # ── 導覽列 ──────────────────────────────────────────────
+      - obj:
+          id: rail
+          x: 0
+          y: 0
+          width: 96
+          height: 720
+          bg_color: ${c_rail}
+          bg_opa: COVER
+          radius: 0
+          pad_all: 0
+          border_side: RIGHT
+          border_width: 1
+          border_color: 0x222934
+          widgets:
+            - button: &rail_btn
+                id: nav_home
+                x: 10
+                y: 24
+                width: 76
+                height: 84
+                radius: 20
+                bg_opa: TRANSP
+                on_click:
+                  - script.execute: { id: nav, page: 0 }
+                widgets:
+                  - label: { id: nav_home_i, text: "\U000F02DC", text_font: i32, align: TOP_MID, y: 10 }
+                  - label: { id: nav_home_t, text: "首頁", text_font: f20, align: BOTTOM_MID, y: -8 }
+            - button:
+                <<: *rail_btn
+                id: nav_music
+                y: 118
+                on_click:
+                  - script.execute: { id: nav, page: 1 }
+                widgets:
+                  - label: { id: nav_music_i, text: "\U000F075A", text_font: i32, align: TOP_MID, y: 10 }
+                  - label: { id: nav_music_t, text: "音樂", text_font: f20, align: BOTTOM_MID, y: -8 }
+            - button:
+                <<: *rail_btn
+                id: nav_rooms
+                y: 212
+                on_click:
+                  - script.execute: { id: nav, page: 2 }
+                widgets:
+                  - label: { id: nav_rooms_i, text: "\U000F0570", text_font: i32, align: TOP_MID, y: 10 }
+                  - label: { id: nav_rooms_t, text: "房間", text_font: f20, align: BOTTOM_MID, y: -8 }
+            - button:
+                <<: *rail_btn
+                id: nav_system
+                y: 306
+                on_click:
+                  - script.execute: { id: nav, page: 3 }
+                widgets:
+                  - label: { id: nav_system_i, text: "\U000F048B", text_font: i32, align: TOP_MID, y: 10 }
+                  - label: { id: nav_system_t, text: "系統", text_font: f20, align: BOTTOM_MID, y: -8 }
+            - button:
+                id: nav_mic
+                x: 14
+                y: 628
+                width: 68
+                height: 68
+                radius: 34
+                bg_color: ${c_card}
+                border_width: 1
+                border_color: ${c_line}
+                on_click:
+                  - script.execute: voice_button
+                widgets:
+                  - label: { id: nav_mic_i, text: "\U000F036C", text_font: i32, align: CENTER }
+
+      # ── 狀態列（右上） ──────────────────────────────────────
+      - obj:
+          id: sb_mini                      # 迷你播放器：房間、系統頁才顯示
+          styles: st_chip
+          x: 600
+          y: 20
+          width: 360
+          height: 48
+          hidden: true
+          on_click:
+            - script.execute: { id: nav, page: 1 }
+          widgets:
+            - label: { text: "\U000F075A", text_font: i24, align: LEFT_MID, x: 16, text_color: "${c_accent}" }
+            - label:
+                id: sb_mini_t
+                text: ""
+                x: 52
+                width: 248
+                align: LEFT_MID
+                long_mode: DOT
+            - button:
+                id: sb_mini_play
+                align: RIGHT_MID
+                x: -4
+                width: 40
+                height: 40
+                radius: 20
+                bg_color: ${c_text}
+                on_click:
+                  - script.execute: { id: music_cmd, cmd: "toggle", value: 0 }
+                widgets:
+                  - label: { id: sb_mini_pi, text: "\U000F040A", text_font: i24, align: CENTER, text_color: "${c_bg}" }
+      - obj:
+          id: sb_ups
+          styles: st_chip
+          x: 976
+          y: 20
+          width: 120
+          height: 48
+          on_click:
+            - script.execute: { id: nav, page: 3 }
+          widgets:
+            - label: { id: sb_ups_i, text: "\U000F0241", text_font: i24, align: LEFT_MID, x: 14, text_color: "${c_ok}" }
+            - label: { id: sb_ups_t, text: "市電", align: LEFT_MID, x: 46 }
+      - obj:
+          id: sb_wifi
+          styles: st_chip
+          x: 1108
+          y: 20
+          width: 48
+          height: 48
+          widgets:
+            - label: { id: sb_wifi_i, text: "\U000F05A9", text_font: i24, align: CENTER }
+      - label:
+          id: sb_time
+          x: 1160
+          y: 28
+          width: 88
+          text: "--:--"
+          text_font: f24
+          text_align: RIGHT
+          text_color: ${c_text2}
+
+      # ── 播放到（覆蓋層） ────────────────────────────────────
+      - obj:
+          id: op_scrim
+          styles: st_scrim
+          scrollable: false
+          x: 0
+          y: 0
+          width: 1280
+          height: 720
+          hidden: true
+          on_click:
+            - lvgl.widget.hide: op_scrim
+          widgets:
+            - obj:
+                id: op_dialog
+                styles: st_card
+                scrollable: false
+                x: 208
+                y: 64
+                width: 960
+                height: 592
+                radius: 32
+                pad_all: 32
+                border_width: 1
+                border_color: ${c_line}
+                clickable: true          # 吃掉點擊，避免點對話框就關掉
+                widgets:
+                  - label: { text: "播放到", text_font: f28, x: 0, y: 0 }
+                  - label: { text: "選好後，目前的播放會直接轉過去", styles: st_t2, x: 0, y: 40 }
+                  - button:
+                      x: 832
+                      y: 0
+                      width: 64
+                      height: 64
+                      radius: 32
+                      on_click:
+                        - lvgl.widget.hide: op_scrim
+                      widgets:
+                        - label: { text: "\U000F0156", text_font: i32, align: CENTER }
+                  - label: { text: "單一空間", styles: st_t2, x: 0, y: 92 }
+                  - button: &op_btn
+                      id: op_1
+                      x: 0
+                      y: 124
+                      width: 285
+                      height: 104
+                      radius: 20
+                      border_width: 1
+                      border_color: ${c_line}
+                      on_click:
+                        - script.execute: { id: pick_output, option: "客廳聲霸" }
+                      widgets:
+                        - label: { text: "\U000F17DB", text_font: i32, align: LEFT_MID, x: 8 }
+                        - label: { text: "客廳聲霸", text_font: f24, x: 56, y: 14 }
+                        - label: { text: "Samsung Q990F", styles: st_t2, x: 56, y: 48 }
+                  - button:
+                      <<: *op_btn
+                      id: op_2
+                      x: 301
+                      on_click:
+                        - script.execute: { id: pick_output, option: "書房" }
+                      widgets:
+                        - label: { text: "\U000F04C3", text_font: i32, align: LEFT_MID, x: 8 }
+                        - label: { text: "書房", text_font: f24, x: 56, y: 14 }
+                        - label: { text: "Hi-Fi · Pi 3", styles: st_t2, x: 56, y: 48 }
+                  - button:
+                      <<: *op_btn
+                      id: op_3
+                      x: 602
+                      on_click:
+                        - script.execute: { id: pick_output, option: "藍牙小喇叭" }
+                      widgets:
+                        - label: { text: "\U000F04C3", text_font: i32, align: LEFT_MID, x: 8 }
+                        - label: { text: "藍牙小喇叭", text_font: f24, x: 56, y: 14 }
+                        - label: { text: "廚房 · Pi 4", styles: st_t2, x: 56, y: 48 }
+                  - label: { text: "同步播放", styles: st_t2, x: 0, y: 248 }
+                  - button:
+                      <<: *op_btn
+                      id: op_4
+                      y: 280
+                      on_click:
+                        - script.execute: { id: pick_output, option: "客廳+書房" }
+                      widgets:
+                        - label: { text: "\U000F0D38", text_font: i32, align: LEFT_MID, x: 8 }
+                        - label: { text: "客廳＋書房", text_font: f24, x: 56, y: 14 }
+                        - label: { text: "2 個空間", styles: st_t2, x: 56, y: 48 }
+                  - button:
+                      <<: *op_btn
+                      id: op_5
+                      x: 301
+                      y: 280
+                      on_click:
+                        - script.execute: { id: pick_output, option: "客廳+小喇叭" }
+                      widgets:
+                        - label: { text: "\U000F0D38", text_font: i32, align: LEFT_MID, x: 8 }
+                        - label: { text: "客廳＋小喇叭", text_font: f24, x: 56, y: 14 }
+                        - label: { text: "2 個空間", styles: st_t2, x: 56, y: 48 }
+                  - button:
+                      <<: *op_btn
+                      id: op_6
+                      x: 602
+                      y: 280
+                      on_click:
+                        - script.execute: { id: pick_output, option: "書房+小喇叭" }
+                      widgets:
+                        - label: { text: "\U000F0D38", text_font: i32, align: LEFT_MID, x: 8 }
+                        - label: { text: "書房＋小喇叭", text_font: f24, x: 56, y: 14 }
+                        - label: { text: "2 個空間", styles: st_t2, x: 56, y: 48 }
+                  - button:
+                      <<: *op_btn
+                      id: op_7
+                      x: 0
+                      y: 404
+                      width: 887
+                      height: 96
+                      on_click:
+                        - script.execute: { id: pick_output, option: "全部" }
+                      widgets:
+                        - label: { text: "\U000F02DC", text_font: i32, align: LEFT_MID, x: 8 }
+                        - label: { text: "全部", text_font: f24, x: 56, y: 10 }
+                        - label: { text: "客廳聲霸、書房、藍牙小喇叭同步", styles: st_t2, x: 56, y: 44 }
+
+      # ── 語音助理（覆蓋層） ──────────────────────────────────
+      - obj:
+          id: vo_scrim
+          styles: st_scrim
+          scrollable: false
+          x: 0
+          y: 0
+          width: 1280
+          height: 720
+          hidden: true
+          widgets:
+            - obj:
+                styles: st_card
+                scrollable: false
+                x: 176
+                y: 340
+                width: 1056
+                height: 340
+                radius: 32
+                pad_all: 32
+                border_width: 1
+                border_color: ${c_line}
+                widgets:
+                  - obj:
+                      id: vo_orb
+                      x: 36
+                      y: 16
+                      width: 168
+                      height: 168
+                      radius: 84
+                      bg_color: ${c_accent}
+                      bg_opa: 12%
+                      pad_all: 0
+                      widgets:
+                        - obj:
+                            align: CENTER
+                            width: 104
+                            height: 104
+                            radius: 52
+                            bg_color: ${c_accent}
+                            bg_opa: COVER
+                            pad_all: 0
+                            widgets:
+                              - label: { text: "\U000F036C", text_font: i48, align: CENTER, text_color: "${c_bg}" }
+                  - label:
+                      id: vo_state
+                      x: 0
+                      y: 212
+                      width: 240
+                      text: "聆聽中…"
+                      text_font: f24
+                      text_align: CENTER
+                  - label:
+                      id: vo_heard
+                      x: 280
+                      y: 0
+                      width: 620
+                      text: ""
+                      text_font: f24
+                      text_color: ${c_text2}
+                      long_mode: DOT
+                  - label:
+                      id: vo_reply
+                      x: 280
+                      y: 52
+                      width: 700
+                      height: 160
+                      text: ""
+                      text_font: f24
+                      long_mode: WRAP
+                  - label:
+                      x: 280
+                      y: 236
+                      text: "說「Stop」可以隨時打斷"
+                      text_color: ${c_text3}
+                  - button:
+                      x: 928
+                      y: 0
+                      width: 56
+                      height: 56
+                      radius: 28
+                      on_click:
+                        - script.execute: voice_close
+                      widgets:
+                        - label: { text: "\U000F0156", text_font: i32, align: CENTER }
+
+      # ── 停電警示（覆蓋層） ──────────────────────────────────
+      - obj:
+          id: al_scrim
+          styles: st_scrim
+          scrollable: false
+          x: 0
+          y: 0
+          width: 1280
+          height: 720
+          hidden: true
+          widgets:
+            - obj:
+                styles: st_card
+                scrollable: false
+                x: 288
+                y: 110
+                width: 800
+                height: 500
+                radius: 32
+                pad_all: 36
+                border_width: 2
+                border_color: ${c_warn}
+                widgets:
+                  - obj:
+                      x: 0
+                      y: 0
+                      width: 80
+                      height: 80
+                      radius: 24
+                      bg_color: ${c_warn_soft}
+                      pad_all: 0
+                      widgets:
+                        - label: { text: "\U000F0243", text_font: i48, align: CENTER, text_color: "${c_warn}" }
+                  - label: { text: "市電中斷", text_font: f36, x: 104, y: 2 }
+                  - label: { id: al_since, text: "UPS 電池供電中", text_font: f24, x: 104, y: 48, text_color: "${c_warn}" }
+                  - label: { text: "電量", styles: st_t2, x: 0, y: 124 }
+                  - label: { id: al_charge, text: "—", text_font: n44, x: 0, y: 154 }
+                  - label: { text: "可撐（分鐘）", styles: st_t2, x: 248, y: 124 }
+                  - label: { id: al_runtime, text: "—", text_font: n44, x: 248, y: 154 }
+                  - label: { text: "負載", styles: st_t2, x: 496, y: 124 }
+                  - label: { id: al_load, text: "—", text_font: n44, x: 496, y: 154 }
+                  - bar:
+                      id: al_bar
+                      x: 0
+                      y: 230
+                      width: 728
+                      height: 12
+                      min_value: 0
+                      max_value: 100
+                      value: 0
+                      indicator:
+                        bg_color: ${c_warn}
+                  - label:
+                      x: 0
+                      y: 268
+                      width: 728
+                      long_mode: WRAP
+                      styles: st_t2
+                      text: "市電恢復後這個視窗會自動關閉。"
+                  - button:
+                      x: 400
+                      y: 364
+                      width: 160
+                      height: 64
+                      on_click:
+                        - lvgl.widget.hide: al_scrim
+                        - script.execute: { id: nav, page: 3 }
+                      widgets:
+                        - label: { text: "查看 UPS", text_font: f24, align: CENTER }
+                  - button:
+                      x: 576
+                      y: 364
+                      width: 152
+                      height: 64
+                      bg_color: ${c_warn}
+                      on_click:
+                        - lvgl.widget.hide: al_scrim
+                      widgets:
+                        - label: { text: "知道了", text_font: f24, align: CENTER, text_color: "${c_bg}" }
+
+script:
+  # 切頁：更新導覽列、狀態列的顯示，再切到該頁
+  - id: nav
+    parameters:
+      page: int
+    then:
+      - lambda: |-
+          id(cur_page) = page;
+          lv_obj_t *btn[4] = {id(nav_home), id(nav_music), id(nav_rooms), id(nav_system)};
+          lv_obj_t *ico[4] = {id(nav_home_i), id(nav_music_i), id(nav_rooms_i), id(nav_system_i)};
+          lv_obj_t *txt[4] = {id(nav_home_t), id(nav_music_t), id(nav_rooms_t), id(nav_system_t)};
+          for (int i = 0; i < 4; i++) {
+            bool on = (i == page);
+            lv_obj_set_style_bg_color(btn[i], lv_color_hex(${c_accent_soft}), 0);
+            lv_obj_set_style_bg_opa(btn[i], on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+            lv_color_t c = lv_color_hex(on ? ${c_accent} : ${c_text2});
+            lv_obj_set_style_text_color(ico[i], c, 0);
+            lv_obj_set_style_text_color(txt[i], c, 0);
+          }
+          bool standby = (page == 9);
+          auto show = [](lv_obj_t *o, bool v) { if (v) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN); };
+          show(id(rail), !standby);
+          show(id(sb_ups), !standby);
+          show(id(sb_wifi), !standby);
+          show(id(sb_time), !standby && page != 0);
+          show(id(sb_mini), (page == 2 || page == 3) && id(music_active));
+      - if:
+          condition: { lambda: 'return page == 0;' }
+          then: [ lvgl.page.show: { id: pg_home, animation: NONE } ]
+      - if:
+          condition: { lambda: 'return page == 1;' }
+          then: [ lvgl.page.show: { id: pg_music, animation: NONE } ]
+      - if:
+          condition: { lambda: 'return page == 2;' }
+          then: [ lvgl.page.show: { id: pg_rooms, animation: NONE } ]
+      - if:
+          condition: { lambda: 'return page == 3;' }
+          then: [ lvgl.page.show: { id: pg_system, animation: NONE } ]
+      - if:
+          condition: { lambda: 'return page == 9;' }
+          then: [ lvgl.page.show: { id: pg_standby, animation: NONE } ]
+
+  # 語音覆蓋層：idle / listening / thinking / replying / error
+  - id: voice_overlay
+    mode: restart
+    parameters:
+      state: string
+      text: string
+    then:
+      - lambda: |-
+          lv_obj_t *s = id(vo_scrim);
+          if (state == "idle") {
+            lv_obj_add_flag(s, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_style_bg_color(id(nav_mic), lv_color_hex(${c_card}), 0);
+            return;
+          }
+          lv_obj_remove_flag(s, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_style_bg_color(id(nav_mic), lv_color_hex(${c_accent}), 0);
+          const char *label = "聆聽中…";
+          if (state == "listening") { lv_label_set_text(id(vo_heard), ""); lv_label_set_text(id(vo_reply), ""); }
+          else if (state == "thinking") label = "思考中…";
+          else if (state == "replying") { label = "回覆中"; lv_label_set_text(id(vo_reply), text.c_str()); }
+          else if (state == "error") { label = "出了點問題"; lv_label_set_text(id(vo_reply), text.c_str()); }
+          lv_label_set_text(id(vo_state), label);

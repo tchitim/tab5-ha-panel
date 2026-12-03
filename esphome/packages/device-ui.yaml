@@ -1,0 +1,14 @@
+# 只有實機才有的畫面連動：Wi-Fi 訊號、亮度滑桿同步
+sensor:
+  - id: !extend wifi_rssi
+    on_value:
+      - lambda: |-
+          lv_label_set_text(id(sy_wifi), str_sprintf("%.0f dBm", x).c_str());
+          lv_label_set_text(id(sb_wifi_i), x < -85 ? "\U000F05AA" : "\U000F05A9");
+
+light:
+  - id: !extend backlight
+    on_state:
+      - lambda: |-
+          auto v = id(backlight).current_values;
+          if (v.is_on()) lv_slider_set_value(id(sy_bright), (int) (v.get_brightness() * 100), LV_ANIM_OFF);

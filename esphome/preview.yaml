@@ -1,0 +1,27 @@
+# 在電腦上預覽畫面（Linux/macOS，需要 SDL2）：
+#   esphome compile preview.yaml
+#   PREVIEW_PAGE=1 .esphome/build/tab5-preview/.pioenvs/tab5-preview/program
+# 畫面和實機用同一份 ui-*.yaml，只換掉硬體、接上假資料。
+
+substitutions:
+  name: tab5-preview
+  display_id: preview_display
+  lvgl_rotation: "0"
+
+esphome:
+  name: ${name}
+
+packages:
+  entities: !include entities.yaml
+  board: !include preview/host-board.yaml
+  fonts: !include packages/fonts.yaml
+  cover: !include preview/cover-host.yaml
+  ui_base: !include packages/ui-base.yaml
+  ui_home: !include packages/ui-home.yaml
+  ui_music: !include packages/ui-music.yaml
+  ui_rooms: !include packages/ui-rooms.yaml
+  ui_system: !include packages/ui-system.yaml
+  ui_standby: !include packages/ui-standby.yaml
+  ha_data: !include packages/ha-data.yaml
+  voice: !include packages/voice-stub.yaml
+  demo: !include preview/demo.yaml

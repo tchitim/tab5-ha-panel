@@ -1,0 +1,9 @@
+# 電腦預覽用：沒有麥克風，語音按鈕只展示覆蓋層
+script:
+  - id: voice_button
+    then:
+      - script.execute: { id: voice_overlay, state: "replying", text: "好的，已經把「キエンセラ」轉到客廳聲霸，書房停止播放。" }
+      - lvgl.label.update: { id: vo_heard, text: "把書房的音樂轉到客廳" }
+  - id: voice_close
+    then:
+      - script.execute: { id: voice_overlay, state: "idle", text: "" }

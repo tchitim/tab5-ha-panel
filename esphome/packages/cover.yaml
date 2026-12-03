@@ -1,0 +1,46 @@
+# 專輯封面：HA 給網址，面板下載後縮成 456（音樂頁）和 128（首頁）兩種大小
+http_request:
+  verify_ssl: false
+  timeout: 10s
+
+image:
+  - platform: online_image
+    id: cover_big
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 456x456
+    on_download_finished:
+      - lvgl.image.update: { id: mu_cover, src: cover_big }
+      - lvgl.widget.show: mu_cover
+    on_error:
+      - lvgl.widget.hide: mu_cover
+  - platform: online_image
+    id: cover_small
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 128x128
+    on_download_finished:
+      - lvgl.image.update: { id: hm_cover, src: cover_small }
+      - lvgl.widget.show: hm_cover
+    on_error:
+      - lvgl.widget.hide: hm_cover
+
+script:
+  - id: load_cover
+    mode: restart
+    parameters:
+      url: string
+    then:
+      - if:
+          condition:
+            lambda: 'return url.empty();'
+          then:
+            - lvgl.widget.hide: [mu_cover, hm_cover]
+            - online_image.release: cover_big
+            - online_image.release: cover_small
+          else:
+            - online_image.set_url: { id: cover_big, url: !lambda return url; }
+            - delay: 300ms
+            - online_image.set_url: { id: cover_small, url: !lambda return url; }

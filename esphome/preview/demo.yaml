@@ -1,0 +1,51 @@
+# 預覽用假資料。PREVIEW_PAGE 環境變數決定開機後顯示哪一頁（0 首頁、1 音樂、2 房間、3 系統、9 待機、
+# 10 播放到、11 語音、12 停電）。
+esphome:
+  on_boot:
+    - priority: -200
+      then:
+        - delay: 500ms
+        - lambda: |-
+            auto t = [](esphome::text_sensor::TextSensor *s, const char *v) { s->publish_state(v); };
+            auto n = [](esphome::sensor::Sensor *s, float v) { s->publish_state(v); };
+            t(id(ha_m_state), "playing");
+            t(id(ha_m_title), "キエンセラ");
+            t(id(ha_m_artist), "小野リサ");
+            t(id(ha_music_album), "Romance Latino vol.3");
+            t(id(ha_music_source), "Music Assistant · Spotify");
+            t(id(ha_m_output), "客廳+書房");
+            t(id(ha_music_shuffle), "false");
+            t(id(ha_music_repeat), "all");
+            t(id(ha_m_cover), "demo");
+            n(id(ha_music_duration), 245);
+            n(id(ha_music_position), 83);
+            n(id(ha_music_pos_ts), (float) id(ha_time).now().timestamp);
+            n(id(ha_music_volume), 0.31);
+            t(id(ha_weather), "cloudy");
+            n(id(ha_weather_temperature), 18);
+            n(id(ha_weather_humidity), 72);
+            t(id(ha_forecast_days), "五|sunny|22|16;六|cloudy|20|15;日|rainy|17|14;一|pouring|16|13;二|partlycloudy|19|14");
+            id(ha_ups_on_battery)->publish_state(false);
+            id(ha_ups_replace)->publish_state(false);
+            n(id(ha_ups_charge), 100);
+            n(id(ha_ups_runtime), 46);
+            n(id(ha_ups_load), 18);
+            n(id(ha_ups_voltage), 112);
+            n(id(ha_ups_temp), 28);
+            n(id(ha_net_down), 39.9);
+            n(id(ha_net_up), 2.1);
+            n(id(ha_net_down_24h), 18.4);
+            n(id(ha_net_up_24h), 2.7);
+            n(id(ha_living_temp), 25.1); n(id(ha_living_hum), 58);
+            n(id(ha_master_temp), 23.8); n(id(ha_master_hum), 62);
+            n(id(ha_kid_temp), 24.2);    n(id(ha_kid_hum), 72);
+            lv_label_set_text(id(sy_wifi), "-58 dBm");
+        - lambda: |-
+            const char *e = getenv("PREVIEW_PAGE");
+            int p = e ? atoi(e) : 0;
+            if (p <= 9) id(nav)->execute(p);
+            else id(nav)->execute(1);
+            if (p == 10) lv_obj_remove_flag(id(op_scrim), LV_OBJ_FLAG_HIDDEN);
+            if (p == 11) id(voice_button)->execute();
+            if (p == 12) { id(nav)->execute(0); id(ha_ups_on_battery)->publish_state(true);
+                           id(ha_ups_charge)->publish_state(96); id(ha_ups_runtime)->publish_state(41); }

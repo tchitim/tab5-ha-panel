@@ -1,0 +1,136 @@
+# 音樂・播放中：封面、歌曲資訊、進度、控制、音量、播放到
+lvgl:
+  pages:
+    - id: pg_music
+      bg_color: ${c_bg}
+      scrollable: false
+      widgets:
+        - label: { text: "音樂", text_font: f28, x: 128, y: 26 }
+
+        # 封面 456×456
+        - obj:
+            x: 128
+            y: 116
+            width: 456
+            height: 456
+            radius: 28
+            clip_corner: true
+            bg_color: ${c_card2}
+            pad_all: 0
+            widgets:
+              - label: { text: "\U000F075A", text_font: i48, align: CENTER, text_color: "${c_text3}" }
+              - image: { id: mu_cover, src: cover_big, x: 0, y: 0, hidden: true }
+
+        # 右欄 x 632..1248
+        - label: { id: mu_src, text: "", x: 632, y: 126, width: 616, long_mode: DOT, text_color: "${c_text2}" }
+        - label: { id: mu_title, text: "沒有在播放", text_font: f36, x: 632, y: 156, width: 616, long_mode: DOT }
+        - label: { id: mu_artist, text: "", text_font: f24, x: 632, y: 212, width: 616, long_mode: DOT }
+        - label: { id: mu_album, text: "", x: 632, y: 248, width: 616, long_mode: DOT, text_color: "${c_text2}" }
+
+        - bar:
+            id: mu_prog
+            x: 632
+            y: 306
+            width: 616
+            height: 8
+            min_value: 0
+            max_value: 1000
+            value: 0
+            indicator: { bg_color: "${c_text}" }
+        - label: { id: mu_pos, text: "", x: 632, y: 326, text_color: "${c_text2}" }
+        - label: { id: mu_dur, text: "", x: 1048, y: 326, width: 200, text_align: RIGHT, text_color: "${c_text2}" }
+
+        # 控制列
+        - button:
+            id: mu_shuffle
+            x: 640
+            y: 396
+            width: 64
+            height: 64
+            radius: 32
+            bg_opa: TRANSP
+            on_click:
+              - script.execute: { id: music_cmd, cmd: "shuffle", value: 0 }
+            widgets:
+              - label: { id: mu_shuffle_i, text: "\U000F049D", text_font: i32, align: CENTER, text_color: "${c_text2}" }
+        - button:
+            x: 776
+            y: 388
+            width: 80
+            height: 80
+            radius: 40
+            bg_opa: TRANSP
+            on_click:
+              - script.execute: { id: music_cmd, cmd: "prev", value: 0 }
+            widgets:
+              - label: { text: "\U000F04AE", text_font: i48, align: CENTER }
+        - button:
+            x: 884
+            y: 372
+            width: 112
+            height: 112
+            radius: 56
+            bg_color: ${c_text}
+            on_click:
+              - script.execute: { id: music_cmd, cmd: "toggle", value: 0 }
+            widgets:
+              - label: { id: mu_play_i, text: "\U000F040A", text_font: i48, align: CENTER, text_color: "${c_bg}" }
+        - button:
+            x: 1024
+            y: 388
+            width: 80
+            height: 80
+            radius: 40
+            bg_opa: TRANSP
+            on_click:
+              - script.execute: { id: music_cmd, cmd: "next", value: 0 }
+            widgets:
+              - label: { text: "\U000F04AD", text_font: i48, align: CENTER }
+        - button:
+            id: mu_repeat
+            x: 1168
+            y: 396
+            width: 64
+            height: 64
+            radius: 32
+            bg_opa: TRANSP
+            on_click:
+              - script.execute: { id: music_cmd, cmd: "repeat", value: 0 }
+            widgets:
+              - label: { id: mu_repeat_i, text: "\U000F0456", text_font: i32, align: CENTER, text_color: "${c_text2}" }
+
+        # 音量：放開手指才送出
+        - label: { text: "\U000F057E", text_font: i32, x: 632, y: 504, text_color: "${c_text2}" }
+        - slider:
+            id: mu_vol
+            x: 688
+            y: 516
+            width: 476
+            height: 10
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_value:
+              - lvgl.label.update:
+                  id: mu_vol_t
+                  text: !lambda 'return str_sprintf("%d%%", (int) x);'
+            on_release:
+              - script.execute: { id: music_cmd, cmd: "volume", value: !lambda 'return (int) x;' }
+        - label: { id: mu_vol_t, text: "", x: 1176, y: 506, width: 72, text_align: RIGHT, text_color: "${c_text2}" }
+
+        # 播放到
+        - button:
+            x: 632
+            y: 576
+            width: 616
+            height: 72
+            radius: 18
+            border_width: 1
+            border_color: ${c_line}
+            on_click:
+              - lvgl.widget.show: op_scrim
+            widgets:
+              - label: { text: "\U000F04C3", text_font: i32, align: LEFT_MID, x: 8, text_color: "${c_accent}" }
+              - label: { text: "播放到", align: LEFT_MID, x: 52, text_color: "${c_text2}" }
+              - label: { id: mu_out, text: "—", text_font: f24, align: LEFT_MID, x: 128 }
+              - label: { text: "\U000F0142", text_font: i32, align: RIGHT_MID, x: -4, text_color: "${c_text2}" }

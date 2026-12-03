@@ -1,0 +1,7 @@
+# 背面貼紙 ILI9881C + GT911（2025/5 ~ 2025/10 出廠，最初版）
+substitutions:
+  display_model: M5STACK-TAB5
+  touch_platform: gt911
+  touch_update_interval: never
+packages:
+  display_base: !include display-base.yaml

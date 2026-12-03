@@ -1,0 +1,7 @@
+# 背面貼紙 ST7121（2026/4 之後出廠）。觸控沿用 st7123 驅動（同一協定，社群已在實機確認）。
+substitutions:
+  display_model: M5STACK-TAB5-ST7121
+  touch_platform: st7123
+  touch_update_interval: 100ms
+packages:
+  display_base: !include display-base.yaml

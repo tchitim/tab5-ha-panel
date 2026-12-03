@@ -1,0 +1,92 @@
+# 語音助理：本機喚醒詞「Okay Nabu」，回覆時說「Stop」可以打斷。
+# 畫面上的覆蓋層在 ui-overlays.yaml（vo_*）。
+substitutions:
+  wake_model_okay_nabu: https://raw.githubusercontent.com/esphome/micro-wake-word-models/main/models/v2/okay_nabu.json
+  wake_model_vad: https://raw.githubusercontent.com/esphome/micro-wake-word-models/main/models/v2/vad.json
+  wake_model_stop: https://github.com/kahrendt/microWakeWord/releases/download/stop/stop.json
+
+micro_wake_word:
+  id: mww
+  microphone: tab5_mic
+  vad:
+    model: ${wake_model_vad}
+  models:
+    - model: ${wake_model_okay_nabu}
+      id: okay_nabu
+    - model: ${wake_model_stop}
+      id: stop
+      internal: true
+  on_wake_word_detected:
+    - if:
+        condition:
+          lambda: 'return wake_word == "Stop";'
+        then:
+          # 回覆中說 Stop：停止播放並關閉覆蓋層
+          - media_player.stop: tab5_player
+          - voice_assistant.stop:
+          - script.execute: { id: voice_overlay, state: "idle", text: "" }
+        else:
+          - voice_assistant.start:
+              wake_word: !lambda return wake_word;
+
+voice_assistant:
+  id: va
+  microphone: tab5_mic
+  media_player: tab5_player
+  micro_wake_word: mww
+  noise_suppression_level: 2
+  auto_gain: 31dBFS
+  on_listening:
+    - script.execute: { id: voice_overlay, state: "listening", text: "" }
+  on_stt_vad_end:
+    - script.execute: { id: voice_overlay, state: "thinking", text: "" }
+  on_stt_end:
+    - lvgl.label.update: { id: vo_heard, text: !lambda return x; }
+  on_tts_start:
+    - micro_wake_word.enable_model: stop
+    - micro_wake_word.start:
+    - script.execute: { id: voice_overlay, state: "replying", text: !lambda return x; }
+  on_end:
+    - wait_until:
+        condition:
+          media_player.is_announcing: tab5_player
+        timeout: 0.5s
+    - wait_until:
+        not:
+          media_player.is_announcing: tab5_player
+    - micro_wake_word.disable_model: stop
+    - delay: 4s
+    - script.execute: { id: voice_overlay, state: "idle", text: "" }
+    - micro_wake_word.start:
+  on_error:
+    - script.execute: { id: voice_overlay, state: "error", text: !lambda return message; }
+  on_client_connected:
+    - micro_wake_word.start:
+  on_client_disconnected:
+    - micro_wake_word.stop:
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        # 「Stop」只在回覆中才聽，平常關掉避免誤觸
+        - micro_wake_word.disable_model: stop
+
+script:
+  # 覆蓋層的關閉鍵
+  - id: voice_close
+    then:
+      - voice_assistant.stop:
+      - media_player.stop: tab5_player
+      - script.execute: { id: voice_overlay, state: "idle", text: "" }
+  # 導覽列的麥克風鍵
+  - id: voice_button
+    then:
+      - if:
+          condition:
+            voice_assistant.is_running:
+          then:
+            - voice_assistant.stop:
+          else:
+            - micro_wake_word.stop:
+            - voice_assistant.start:

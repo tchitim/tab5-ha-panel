@@ -1,0 +1,44 @@
+# 面板用到的 Home Assistant 實體。名稱不對就改這裡，其他檔案不用動。
+# 找實體：HA → 開發者工具 → 狀態。中文名稱的實體 ID 會被轉成拼音，例如「UPS 電量」→ sensor.ups_dian_liang。
+# 不存在的實體不會出錯，畫面上那一格會顯示「—」。
+
+substitutions:
+  # 音樂（由 ha/packages/tab5.yaml 提供）
+  e_music: sensor.tab5_music
+  e_output: input_select.radio_output
+
+  # 天氣（ha/packages/tab5.yaml 的五天預報；即時天氣用你的 weather 實體）
+  e_weather: weather.forecast_home
+  e_forecast: sensor.tab5_forecast
+
+  # UPS（ups.yaml）
+  e_ups_charge: sensor.ups_dian_liang
+  e_ups_runtime: sensor.ups_sheng_yu_shi_jian
+  e_ups_load: sensor.ups_fu_zai
+  e_ups_voltage: sensor.ups_shi_dian_dian_ya
+  e_ups_temp: sensor.ups_dian_chi_wen_du
+  e_ups_on_battery: binary_sensor.ups_ting_dian_zhong
+  e_ups_replace: binary_sensor.ups_xu_yao_huan_dian_chi
+
+  # 網路（network.yaml）
+  e_net_down: sensor.wang_lu_xia_zai_su_lu
+  e_net_up: sensor.wang_lu_shang_chuan_su_lu
+  e_net_down_24h: sensor.wang_lu_24_xiao_shi_xia_zai_liang
+  e_net_up_24h: sensor.wang_lu_24_xiao_shi_shang_chuan_liang
+
+  # 室內溫濕度（請改成你的感測器）
+  e_living_temp: sensor.living_room_temperature
+  e_living_hum: sensor.living_room_humidity
+  e_master_temp: sensor.main_bedroom_temperature
+  e_master_hum: sensor.main_bedroom_humidity
+  e_kid_temp: sensor.ben_bedroom_temperature
+  e_kid_hum: sensor.ben_bedroom_humidity
+
+  # 首頁快速情境（場景或腳本都可以）
+  e_scene_movie: scene.movie
+  e_scene_all_off: script.all_lights_off
+  e_scene_night: scene.good_night
+
+  # 溫濕度「超出範圍」門檻
+  temp_high: "28"
+  hum_high: "70"

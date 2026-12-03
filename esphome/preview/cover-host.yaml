@@ -1,0 +1,17 @@
+# 預覽用封面：固定圖片，不下載
+image:
+  - file: preview/cover.png
+    id: cover_big
+    type: RGB565
+    resize: 456x456
+  - file: preview/cover.png
+    id: cover_small
+    type: RGB565
+    resize: 128x128
+
+script:
+  - id: load_cover
+    parameters:
+      url: string
+    then:
+      - lvgl.widget.show: [mu_cover, hm_cover]

@@ -1,0 +1,148 @@
+# Tab5 面板在 HA 端需要的東西：音樂狀態感測器、音樂控制腳本、五天天氣預報。
+# 安裝：複製到 /opt/hass/config/packages/tab5.yaml，重新啟動 HA。
+#
+# 播放器對應沿用 radio_box.yaml：主要播放器依 input_select.radio_output 決定。
+# 天氣實體預設 weather.forecast_home（HA 內建的 Met.no），不同的話改下面兩處。
+
+template:
+  # ── 目前播放的音樂（給面板的音樂頁、首頁、迷你播放器） ──
+  - sensor:
+      - name: "Tab5 Music"
+        unique_id: tab5_music
+        icon: mdi:music
+        state: >
+          {% set out = states('input_select.radio_output') %}
+          {% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭']
+                     else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭'
+                     else 'media_player.living_room_q_series_soundbar' %}
+          {{ states(p) }}
+        # 每個屬性都先算出主要播放器 p（同一段邏輯，HA 範本不能共用變數）
+        attributes:
+          player: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {{ p }}
+          title: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {{ state_attr(p, 'media_title') or '' }}
+          artist: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {{ state_attr(p, 'media_artist') or '' }}
+          album: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {{ state_attr(p, 'media_album_name') or '' }}
+          source: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set app = state_attr(p, 'app_name') %}{{ 'Music Assistant' ~ (' · ' ~ app if app else '') }}
+          position: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {{ state_attr(p, 'media_position') }}
+          duration: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {{ state_attr(p, 'media_duration') }}
+          pos_ts: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set t = state_attr(p, 'media_position_updated_at') %}{{ as_timestamp(t) if t else none }}
+          volume: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {{ state_attr(p, 'volume_level') }}
+          shuffle: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {{ state_attr(p, 'shuffle') | default(false) }}
+          repeat: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {{ state_attr(p, 'repeat') or 'off' }}
+          cover: >-
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.mpd_192_168_88_47' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set loc = state_attr(p, 'entity_picture_local') or state_attr(p, 'entity_picture') or '' %}{{ ('http://192.168.88.3:8123' ~ loc) if loc.startswith('/') else loc }}
+
+  # ── 五天預報：每 30 分鐘問一次天氣實體 ──
+  - trigger:
+      - trigger: time_pattern
+        minutes: /30
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    action:
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.forecast_home
+        data:
+          type: daily
+        response_variable: fc
+    sensor:
+      - name: "Tab5 Forecast"
+        unique_id: tab5_forecast
+        icon: mdi:weather-partly-cloudy
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          # 星期|天氣|高|低;… 給面板解析
+          days: >
+            {% set wd = ['一', '二', '三', '四', '五', '六', '日'] %}
+            {% set ns = namespace(out=[]) %}
+            {% for d in (fc['weather.forecast_home'].forecast | default([]))[:5] %}
+              {% set day = wd[as_local(as_datetime(d.datetime)).weekday()] %}
+              {% set lo = d.templow if d.templow is defined else d.temperature %}
+              {% set ns.out = ns.out + [day ~ '|' ~ d.condition ~ '|' ~ (d.temperature | round(0) | int) ~ '|' ~ (lo | round(0) | int)] %}
+            {% endfor %}
+            {{ ns.out | join(';') }}
+
+script:
+  # 面板的播放控制：cmd = toggle / prev / next / volume / shuffle / repeat，value 是音量 0–100
+  tab5_music:
+    alias: "Tab5 音樂控制"
+    mode: queued
+    max: 10
+    fields:
+      cmd:
+        description: "toggle、prev、next、volume、shuffle、repeat"
+        example: toggle
+      value:
+        description: "音量 0–100（cmd 為 volume 時）"
+        example: 30
+    variables:
+      out: "{{ states('input_select.radio_output') }}"
+      soundbar: media_player.living_room_q_series_soundbar
+      study: media_player.mpd_192_168_88_47
+      bt: media_player.lan_ya_xiao_la_ba_2
+      targets: >
+        {% set m = {
+          '客廳聲霸': [soundbar], '書房': [study], '藍牙小喇叭': [bt],
+          '客廳+書房': [soundbar, study], '客廳+小喇叭': [soundbar, bt],
+          '書房+小喇叭': [study, bt], '全部': [soundbar, study, bt] } %}
+        {{ m.get(out, [soundbar]) }}
+      main: "{{ targets[0] }}"
+    sequence:
+      - choose:
+          - conditions: "{{ cmd == 'toggle' }}"
+            sequence:
+              - action: media_player.media_play_pause
+                target: { entity_id: "{{ main }}" }
+          - conditions: "{{ cmd == 'prev' }}"
+            sequence:
+              - action: media_player.media_previous_track
+                target: { entity_id: "{{ main }}" }
+          - conditions: "{{ cmd == 'next' }}"
+            sequence:
+              - action: media_player.media_next_track
+                target: { entity_id: "{{ main }}" }
+          - conditions: "{{ cmd == 'volume' }}"
+            sequence:
+              - action: media_player.volume_set
+                target: { entity_id: "{{ targets }}" }
+                data:
+                  volume_level: "{{ ([0, value | int(0), 100] | sort)[1] / 100 }}"
+          - conditions: "{{ cmd == 'shuffle' }}"
+            sequence:
+              - action: media_player.shuffle_set
+                target: { entity_id: "{{ main }}" }
+                data:
+                  shuffle: "{{ not (state_attr(main, 'shuffle') | default(false)) }}"
+          - conditions: "{{ cmd == 'repeat' }}"
+            sequence:
+              - action: media_player.repeat_set
+                target: { entity_id: "{{ main }}" }
+                data:
+                  repeat: >
+                    {% set r = state_attr(main, 'repeat') | default('off') %}
+                    {{ {'off': 'all', 'all': 'one', 'one': 'off'}.get(r, 'all') }}

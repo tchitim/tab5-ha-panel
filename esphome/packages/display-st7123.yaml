@@ -1,0 +1,7 @@
+# 背面貼紙 ST7123（2025/10 ~ 2026/4 出廠）
+substitutions:
+  display_model: M5STACK-TAB5-ST7123
+  touch_platform: st7123
+  touch_update_interval: 100ms   # 官方元件在 update() 初始化，接上中斷後就不再輪詢
+packages:
+  display_base: !include display-base.yaml

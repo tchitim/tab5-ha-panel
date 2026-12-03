@@ -35,3 +35,9 @@ SOFTWARE.
 ## 字型
 
 - Inter、Noto Sans TC、Noto Sans JP：SIL Open Font License 1.1，使用時由 Google Fonts 下載。
+
+## Material Design Icons
+
+- 檔案：`esphome/fonts/materialdesignicons-webfont.ttf`，取自上面的 Axellum 專案
+- 作者：Pictogrammers
+- 授權條款：https://pictogrammers.com/docs/general/license/
