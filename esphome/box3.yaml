@@ -16,7 +16,7 @@ substitutions:
 
 packages:
   theme: !include packages/theme.yaml
-  entities: !include box3-entities.yaml
+  entities: !include packages/box3-entities.yaml
   hardware: !include packages/box3-hardware.yaml
   device: !include packages/box3-device.yaml
   fonts: !include packages/box3-fonts.yaml

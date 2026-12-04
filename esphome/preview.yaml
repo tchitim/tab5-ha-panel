@@ -12,7 +12,7 @@ esphome:
   name: ${name}
 
 packages:
-  entities: !include entities.yaml
+  entities: !include packages/entities.yaml
   theme: !include packages/theme.yaml
   board: !include preview/host-board.yaml
   fonts: !include packages/fonts.yaml

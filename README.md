@@ -27,7 +27,7 @@ M5Stack Tab5（ESP32-P4，5 吋 1280×720）上的 Home Assistant 面板，用 E
 |---|---|
 | `esphome/tab5.yaml` | 實機主設定 |
 | `esphome/preview.yaml` | 在電腦上預覽畫面（SDL 視窗，假資料） |
-| `esphome/entities.yaml` | 面板用到的 HA 實體，名稱不同就改這裡 |
+| `esphome/packages/entities.yaml` | 面板用到的 HA 實體，名稱不同就改這裡 |
 | `esphome/packages/` | 主機板、三種螢幕版本、音訊、語音、字型、各頁面、HA 資料連動 |
 | `esphome/fonts/` | 字集（繁中、日文、拉丁擴充、介面用字）與 MDI 圖示字型 |
 | `ha/packages/` | HA 端：`tab5.yaml`（音樂狀態、控制腳本、五天預報）、`network.yaml`（RB5009 流量） |
@@ -49,7 +49,7 @@ M5Stack Tab5（ESP32-P4，5 吋 1280×720）上的 Home Assistant 面板，用 E
 cd esphome
 cp secrets.example.yaml secrets.yaml     # 填 Wi-Fi、OTA 密碼、API 金鑰（openssl rand -base64 32）
 # 編輯 tab5.yaml：display_variant 照背面貼紙改成 st7123 / st7121 / ili9881c
-# 編輯 entities.yaml：確認 UPS、網路、溫濕度、情境的實體 ID
+# 編輯 packages/entities.yaml：確認 UPS、網路、溫濕度、情境的實體 ID
 esphome run tab5.yaml                    # 第一次用 USB-C 線，之後可以無線更新
 ```
 
@@ -75,7 +75,7 @@ PREVIEW_PAGE=0 .esphome/build/tab5-preview/.pioenvs/tab5-preview/program
 
 `esphome/box3.yaml` 是 S3-BOX-3 的新版韌體，畫面和 Tab5 同一套設計（共用 `packages/theme.yaml`）。
 硬體、語音、計時器、螢幕保護、IR 冷氣都從舊的 `esphome-web-cc04cc.yaml` 轉過來（`packages/box3-hardware.yaml`），
-裝置名稱不變（`esp32-s3box-3`），HA 裡的實體會接續使用。實體在 `box3-entities.yaml`。
+裝置名稱不變（`esp32-s3box-3`），HA 裡的實體會接續使用。實體在 `packages/box3-entities.yaml`。
 
 需要 HA 端先裝好 `ha/packages/tab5.yaml`（音樂改讀 `sensor.tab5_music`）。
 

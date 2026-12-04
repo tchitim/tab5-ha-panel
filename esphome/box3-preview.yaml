@@ -11,7 +11,7 @@ esphome:
 
 packages:
   theme: !include packages/theme.yaml
-  entities: !include box3-entities.yaml
+  entities: !include packages/box3-entities.yaml
   board: !include preview/box3-host.yaml
   fonts: !include packages/box3-fonts.yaml
   ui: !include packages/box3-ui.yaml

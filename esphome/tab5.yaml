@@ -3,7 +3,7 @@
 # 第一次使用：
 #   1. 看機身背面貼紙，把 display_variant 改成 st7123、st7121 或 ili9881c
 #   2. 複製 secrets.example.yaml 成 secrets.yaml，填入 Wi-Fi 和金鑰
-#   3. 檢查 entities.yaml 裡的 HA 實體名稱
+#   3. 檢查 packages/entities.yaml 裡的 HA 實體名稱
 #   4. HA 端安裝 ../ha/packages/tab5.yaml
 #   5. esphome run tab5.yaml（第一次用 USB-C 線燒錄）
 
@@ -23,7 +23,7 @@ esphome:
     version: "0.1.0"
 
 packages:
-  entities: !include entities.yaml
+  entities: !include packages/entities.yaml
   theme: !include packages/theme.yaml
   board: !include packages/board.yaml
   display: !include packages/display-${display_variant}.yaml
