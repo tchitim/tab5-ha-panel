@@ -73,15 +73,26 @@ PREVIEW_PAGE=0 .esphome/build/tab5-preview/.pioenvs/tab5-preview/program
 
 ### S3-BOX-3
 
-S3-BOX-3 的新畫面（320×240）和 Tab5 共用配色（`packages/theme.yaml`），實體在 `box3-entities.yaml`。
-目前只有電腦預覽，實機設定（螢幕、語音、計時器等）還沒搬過來。
+`esphome/box3.yaml` 是 S3-BOX-3 的新版韌體，畫面和 Tab5 同一套設計（共用 `packages/theme.yaml`）。
+硬體、語音、計時器、螢幕保護、IR 冷氣都從舊的 `esphome-web-cc04cc.yaml` 轉過來（`packages/box3-hardware.yaml`），
+裝置名稱不變（`esp32-s3box-3`），HA 裡的實體會接續使用。實體在 `box3-entities.yaml`。
+
+需要 HA 端先裝好 `ha/packages/tab5.yaml`（音樂改讀 `sensor.tab5_music`）。
+
+```bash
+esphome run box3.yaml              # 可以無線更新
+```
+
+舊版的設定頁（螢幕保護時間、喚醒詞位置等細項）改成在 HA 的裝置頁調整；面板上的「設定」只留常用的幾個開關。
+
+電腦預覽：
 
 ```bash
 esphome compile box3-preview.yaml
 PREVIEW_PAGE=0 .esphome/build/box3-preview/.pioenvs/box3-preview/program
 ```
 
-`PREVIEW_PAGE`：0 主畫面、1 燈條、2 播放中、3 控制、4 播放到、9 待機、11 語音。截圖在 [docs/screenshots/box3](docs/screenshots/box3)。
+`PREVIEW_PAGE`：0 主畫面、1 燈條、2 播放中、3 控制、4 播放到、5 設定、9 待機、11 語音、12 計時結束、13 通知。截圖在 [docs/screenshots/box3](docs/screenshots/box3)。
 
 ## 硬體
 

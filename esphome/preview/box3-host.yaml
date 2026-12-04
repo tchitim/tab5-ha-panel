@@ -34,3 +34,13 @@ script:
     then:
       - script.execute: { id: bx_voice_overlay, state: "replying", text: "好的，已經把「キエンセラ」轉到客廳聲霸，書房停止播放。" }
       - script.execute: { id: bx_voice_heard, text: "把書房的音樂轉到客廳" }
+  - id: bx_voice_close
+    then:
+      - script.execute: bx_go_home
+  - id: bx_timer_stop
+    then:
+      - lvgl.widget.hide: bx_timer
+  - id: bx_setting
+    parameters: { key: string, value: int }
+    then:
+      - logger.log: { format: "setting %s = %d", args: [key.c_str(), value] }

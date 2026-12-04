@@ -1,0 +1,24 @@
+# ESP32-S3-BOX-3：新版 LVGL 畫面（與 Tab5 同一套設計）
+#
+# 由舊的 esphome-web-cc04cc.yaml 轉來；名稱不變（esp32-s3box-3），HA 裡的實體會接續使用。
+# 第一次：esphome run box3.yaml（可以用無線更新）。
+# 回到舊版：在 ESPHome 儀表板重新安裝舊的 esphome-web-cc04cc.yaml。
+
+substitutions:
+  name: esp32-s3box-3
+  friendly_name: ESP32-S3-Box-3
+  display_id: s3_box_lcd
+  lvgl_rotation: "0"
+  external_media_player: box3_external_disabled   # 語音不送到外部播放器
+  home_assistant_host: http://192.168.88.3:8123
+  wake_model: https://raw.githubusercontent.com/esphome/micro-wake-word-models/main/models/v2/okay_nabu.json
+  wake_model_vad: https://raw.githubusercontent.com/esphome/micro-wake-word-models/main/models/v2/vad.json
+
+packages:
+  theme: !include packages/theme.yaml
+  entities: !include box3-entities.yaml
+  hardware: !include packages/box3-hardware.yaml
+  device: !include packages/box3-device.yaml
+  fonts: !include packages/box3-fonts.yaml
+  ui: !include packages/box3-ui.yaml
+  data: !include packages/box3-data.yaml

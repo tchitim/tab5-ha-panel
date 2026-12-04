@@ -1,0 +1,1323 @@
+# 由 S3-BOX-3 舊設定轉來：硬體、語音、計時器、螢幕保護、IR 冷氣。畫面改由 box3-ui.yaml（LVGL）負責。
+# 以 tools/ 之外手動維護；舊版的觸控區、手繪頁面、字型與圖片都已移除。
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.11.0
+  on_boot:
+    priority: 600
+    then:
+      - output.turn_off: ir_ctrl_enable    # 拉低 GPIO44,啟用 IR 發射電路
+      - switch.turn_on: speaker_enable     # 確保喇叭擴大機有電
+      - lambda: id(led).turn_on().set_brightness(id(s_default_brightness).state /100).perform();
+      - script.execute: saver_enabled
+      - lambda: id(time_remaining_0).publish_state ("0:00:00");
+      - if:
+          condition:
+            switch.is_on: output_audio
+          then:
+            media_player.volume_set:
+              id: speaker_media_player
+              volume: 0
+  project:
+    name: "BigBobbas.s3box"
+    version: "2024.09.02"
+
+esp32:
+  board: esp32s3box
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240: "y"
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+# 音樂頁的專輯封面要用 HTTP 下載
+
+http_request:
+  verify_ssl: false
+  timeout: 8s
+
+api:
+  on_client_connected:
+    - lambda: |-
+        id(api_connection) = true;
+    # 音量保護：沒有使用外部喇叭、音量卻是 0 時，自動恢復成 0.7
+    - if:
+        condition:
+          and:
+            - switch.is_off: output_audio
+            - lambda: 'return id(speaker_media_player).volume < 0.05;'
+        then:
+          - logger.log: "Volume was 0, restoring to 0.7"
+          - media_player.volume_set:
+              id: speaker_media_player
+              volume: 0.7
+    - lambda: id(led).turn_on().set_brightness(id(s_default_brightness).state /100).perform();
+    - script.execute: saver_enabled
+  on_client_disconnected:
+    - lambda: |-
+        id(api_connection) = false;
+
+ota:
+  - platform: esphome
+    on_begin:
+      - lambda: id(led).turn_on().set_brightness(1.0).set_transition_length(0).perform(); id(led).loop();
+      - script.execute: { id: bx_message, title: "韌體更新中…", text: "完成後會自動重新啟動" }
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+  logs:
+    text_sensor: WARN
+    component: ERROR
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: ${name}
+    password: s3box123
+  on_connect:
+    - lambda: |-
+        id(wifi_connection) = true;
+    - script.execute: bx_go_home
+    - switch.turn_on: speaker_enable
+  on_disconnect:
+    - lambda: |-
+        id(wifi_connection) = false;
+
+captive_portal:
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+interval:
+  - interval: 10s
+    then:
+      - if:
+          condition:
+            - lambda: 'return { (id(api_connection) != true) };'
+          then:
+            - if:
+                condition:
+                  api.connected:
+                then:
+                  - lambda: "id(api_connection) = true;"
+          else:
+            - if:
+                condition:
+                  not:
+                    api.connected:
+                then:
+                  - lambda: "id(api_connection) = false;"
+  - interval: 10s
+    then:
+      - if:
+          condition:
+            - lambda: 'return { (id(wifi_connection) != true) };'
+          then:
+            - if:
+                condition:
+                  wifi.connected:
+                then:
+                  - lambda: "id(wifi_connection) = true;"
+          else:
+            - if:
+                condition:
+                  not:
+                    wifi.connected:
+                then:
+                  - lambda: "id(wifi_connection) = false;"
+
+select:
+  - platform: template
+    entity_category: config
+    name: Wake word engine location
+    id: wake_word_engine_location
+    optimistic: true
+    restore_value: true
+    options:
+      - In Home Assistant
+      - On device
+    initial_option: On device
+    on_value:
+      - if:
+          condition:
+            lambda: return x == "In Home Assistant";
+          then:
+            - micro_wake_word.stop
+            - delay: 500ms
+            - lambda: id(va).set_use_wake_word(true);
+            - voice_assistant.start_continuous:
+            - text_sensor.template.publish:
+                id: wakeword_location
+                state: !lambda 'return "Home Assistant";'
+      - if:
+          condition:
+            lambda: return x == "On device";
+          then:
+            - text_sensor.template.publish:
+                id: wakeword_location
+                state: !lambda 'return "On Device";'
+            - lambda: id(va).set_use_wake_word(false);
+            - voice_assistant.stop
+            - delay: 500ms
+            - micro_wake_word.start
+  - platform: template
+    entity_category: config
+    name: Time Format
+    id: time_format
+    optimistic: true
+    restore_value: true
+    options:
+      - 12 Hr
+      - 24 Hr
+    initial_option: 24 Hr
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: return x == "24 Hr";
+            then:
+              - text_sensor.template.publish:
+                  id: time_display_format
+                  state: !lambda 'return "24 Hr";'
+            else:
+              - text_sensor.template.publish:
+                  id: time_display_format
+                  state: !lambda 'return "12 Hr";'
+
+script:
+  - id: start_voice_assistant
+    then:
+      - if:
+          condition:
+            switch.is_off: mute_switch
+          then:
+            - if:
+                condition:
+                  lambda: return id(wake_word_engine_location).current_option() == "In Home Assistant";
+                then:
+                  - lambda: id(va).set_use_wake_word(true);
+                  - voice_assistant.start_continuous:
+            - if:
+                condition:
+                  lambda: return id(wake_word_engine_location).current_option() == "On device";
+                then:
+                  - lambda: id(va).set_use_wake_word(false);
+                  - micro_wake_word.start
+
+  - id: stop_voice_assistant
+    then:
+      - if:
+          condition:
+            lambda: return id(wake_word_engine_location).current_option() == "In Home Assistant";
+          then:
+            - lambda: id(va).set_use_wake_word(false);
+            - voice_assistant.stop:
+      - if:
+          condition:
+            lambda: return id(wake_word_engine_location).current_option() == "On device";
+          then:
+            - voice_assistant.stop:
+            - micro_wake_word.stop:
+
+  - id: set_volume
+    then:
+      - media_player.volume_set:
+          volume: !lambda return 0.5 + id(speaker_volume) * 0.05 ;
+
+  - id: saver_enabled
+    then:
+      - if:
+          condition:
+            switch.is_on: s_saver
+          then:
+            - lambda: id(led).turn_on().set_brightness(id(s_default_brightness).state /100).perform();
+            - delay: !lambda return id(s_saver_delay).state * 1000;
+            - lambda: id(led).turn_on().set_brightness(id(s_saver_brightness).state /100).perform();
+            - script.execute: { id: bx_nav, page: 9 }
+      - if:
+          condition:
+            - switch.is_on: s_saver_mode
+          then:
+            - delay: !lambda return id(s_saver_blank_delay).state * 1000;
+            - light.turn_off: led
+    mode: restart
+
+  - id: saver_enabled_manual
+    then:
+      - if:
+          condition:
+            - switch.is_on: s_saver
+          then:
+            - lambda: id(led).turn_on().set_brightness(id(s_saver_brightness).state /100).perform();
+            - script.execute: { id: bx_nav, page: 9 }
+      - if:
+          condition:
+            - switch.is_on: s_saver_mode
+          then:
+            - delay: !lambda return id(s_saver_blank_delay).state * 1000;
+            - light.turn_off: led
+    mode: restart
+
+  # - id: timer_started
+    # then:
+      # while:
+        # condition:
+          # switch.is_on: timer_ringing
+        # then:
+          # - voice_assistant.stop
+          # - delay: 150ms
+          # - media_player.speaker.play_on_device_media_file:
+              # media_file: wake_sound_file
+              # announcement: true
+          # - delay: 1s
+
+  - id: timer_started_external
+    then:
+      while:
+        condition:
+          switch.is_on: timer_ringing
+        then:
+          - homeassistant.service:
+              service: media_player.play_media
+              data:
+                entity_id: media_player.${external_media_player}
+                media_content_id: '${home_assistant_host}/local/sounds/timer_finished.mp3'
+                media_content_type: music
+          - delay: 1700ms
+
+  - id: timer_ending
+    then:
+      - wait_until:
+          - lambda: return (id(time_remaining_0).state == "0:00:10");
+      - script.execute: saver_enabled
+      - logger.log: "time_remaining_page"
+  - id: show_notification
+    then:
+      - lambda: id(led).turn_on().set_brightness(id(s_default_brightness).state /100).perform();
+      - script.execute: { id: bx_message, title: "通知", text: !lambda return id(notification_text).state; }
+      - delay: 10s
+      - script.execute: bx_go_home
+      - script.execute: saver_enabled
+  # 回答唸完後，回答頁再停留 15 秒才回首頁
+  - id: reply_timeout
+    mode: restart
+    then:
+      - delay: !lambda return id(reply_hold).state * 1000;
+      - if:
+          condition:
+            lambda: 'return id(bx_vo_mode) == "replying";'
+          then:
+            - script.execute: bx_go_home
+            - script.execute: saver_enabled
+
+  - id: start_listening
+    mode: single
+    then:
+      - if:
+          condition:
+            and:
+              - switch.is_off: mute_switch
+              - not:
+                  voice_assistant.is_running:
+          then:
+            - lambda: id(led).turn_on().set_brightness(id(s_default_brightness).state /100).perform();
+            - micro_wake_word.stop:
+            - lambda: |-
+                id(global_is_assisting) = true;
+                id(va).set_use_wake_word(false);
+            - script.execute: { id: bx_voice_overlay, state: "listening", text: "" }
+            - delay: 150ms
+            - voice_assistant.start:
+
+globals:
+  - id: wifi_connection
+    type: bool
+    restore_value: no
+    initial_value: "false"
+  - id: api_connection
+    type: bool
+    restore_value: no
+    initial_value: "false"
+  - id: mute_value
+    type: bool
+    restore_value: no
+    initial_value: "false"
+  - id: speaker_volume
+    type: int
+    restore_value: no
+    initial_value: '5'
+  - id: media_state
+    type: bool
+    restore_value: no
+    initial_value: "false"
+  - id: global_first_active_timer
+    type: voice_assistant::Timer
+    restore_value: false
+  - id: global_is_timer_active
+    type: bool
+    restore_value: false
+  - id: global_first_timer
+    type: voice_assistant::Timer
+    restore_value: false
+  - id: global_is_timer
+    type: bool
+    restore_value: false
+  - id: global_is_assisting
+    type: bool
+    restore_value: false
+  - id: previous_notification_text
+    type: std::string
+    initial_value: ""
+
+  - id: mic_level          # 目前麥克風音量 0..1（聆聽頁聲波用）
+    type: float
+    restore_value: false
+    initial_value: '0.0'
+
+number:
+  - id: s_saver_delay
+    platform: template
+    name: "Scr-save delay"
+    icon: 'mdi:sleep'
+    entity_category: config
+    unit_of_measurement: 'secs'
+    optimistic: true
+    restore_value: true
+    initial_value: 300
+    step: 5
+    min_value: 10
+    max_value: 999999
+    on_value:
+      - component.update: s_saver_delay
+      - script.execute: saver_enabled
+
+  - id: s_saver_blank_delay
+    platform: template
+    name: "Scr-off delay"
+    icon: 'mdi:monitor-off'
+    entity_category: config
+    unit_of_measurement: 'secs'
+    optimistic: true
+    restore_value: true
+    initial_value: 30
+    step: 5
+    min_value: 10
+    max_value: 999999
+    on_value:
+      - component.update: s_saver_blank_delay
+      - script.execute: saver_enabled
+  - id: s_saver_brightness
+    platform: template
+    name: "Scr-save Brightness"
+    icon: 'mdi:sleep'
+    entity_category: config
+    unit_of_measurement: '%'
+    optimistic: true
+    restore_value: true
+    initial_value: 30
+    step: 5
+    min_value: 20
+    max_value: 100
+    on_value:
+      - component.update: s_saver_brightness
+      - script.execute: saver_enabled
+  - id: s_default_brightness
+    platform: template
+    name: "Default Brightness"
+    icon: 'mdi:monitor'
+    entity_category: config
+    unit_of_measurement: '%'
+    optimistic: true
+    restore_value: true
+    initial_value: 100
+    step: 5
+    min_value: 20
+    max_value: 100
+    on_value:
+      - component.update: s_default_brightness
+      - script.execute: saver_enabled
+  - id: reply_hold
+    platform: template
+    name: "Reply hold time"         # 回答頁停留時間
+    icon: 'mdi:timer-sand'
+    entity_category: config
+    unit_of_measurement: 'secs'
+    optimistic: true
+    restore_value: true
+    initial_value: 5
+    min_value: 1
+    max_value: 60
+    step: 1
+
+button:
+  - platform: restart
+    id: reboot
+    name: "Reboot"
+    entity_category: diagnostic
+
+switch:
+  - platform: gpio
+    name: Speaker Enable
+    id: speaker_enable
+    pin:
+      number: GPIO46
+      ignore_strapping_warning: true
+    restore_mode: ALWAYS_ON          # 喇叭擴大機電源：開機就打開，不依賴 Wi-Fi 連線事件
+    entity_category: config
+
+  - platform: template
+    name: Display conversation
+    id: display_conversation
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    icon: 'mdi:chat'
+
+  - platform: template
+    name: Output audio externally
+    id: output_audio
+    icon: 'mdi:volume-off'
+    optimistic: true
+    internal: true
+    restore_mode: ALWAYS_OFF
+    entity_category: config
+    on_turn_on:
+      media_player.volume_set:
+        id: speaker_media_player
+        volume: 0
+    on_turn_off:
+      media_player.volume_set:
+        id: speaker_media_player
+        volume: 1.0
+
+  - platform: template
+    name: Mute
+    id: mute_switch
+    icon: "mdi:microphone-off"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+    on_turn_on:
+      then:
+        - voice_assistant.stop
+        - micro_wake_word.stop
+    on_turn_off:
+      - if:
+          condition:
+            not:
+              - voice_assistant.is_running
+          then:
+            - if:
+                condition:
+                  lambda: return id(wake_word_engine_location).current_option() == "In Home Assistant";
+                then:
+                  - lambda: id(va).set_use_wake_word(true);
+                  - delay: 50ms
+                  - voice_assistant.start_continuous
+            - if:
+                condition:
+                  lambda: return id(wake_word_engine_location).current_option() == "On device";
+                then:
+                  - lambda: id(va).set_use_wake_word(false);
+                  - micro_wake_word.start
+  - platform: template
+    id: media_mute
+    optimistic: true
+    on_turn_on:
+      media_player.volume_set:
+        id: speaker_media_player
+        volume: 0
+    on_turn_off:
+      media_player.volume_set:
+        id: speaker_media_player
+        volume: 1.0
+
+  - platform: template
+    id: s_saver
+    name: Scr-save enable
+    icon: mdi:sleep
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+
+  - platform: template
+    id: s_saver_mode
+    name: Scr-off enable
+    icon: 'mdi:monitor-off'
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+
+  - platform: template # remove for no sensor version
+    id: s_saver_presc
+    name: Screen wake on motion
+    icon: 'mdi:motion-sensor'
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
+  - platform: template
+    id: timer_ringing
+    optimistic: true
+    internal: true
+    restore_mode: ALWAYS_OFF
+
+    on_turn_off:
+      # Turn off the repeat mode and disable the pause between playlist items
+      - lambda: |-
+          id(speaker_media_player)
+            ->make_call()
+            .set_command(media_player::MediaPlayerCommand::MEDIA_PLAYER_COMMAND_REPEAT_OFF)
+            .set_announcement(true)
+            .perform();
+          id(speaker_media_player)->set_playlist_delay_ms(speaker::AudioPipelineType::ANNOUNCEMENT, 0);
+      # Stop playing the alarm
+      - media_player.stop:
+          announcement: true
+      - if:
+          condition:
+            lambda: return id(wake_word_engine_location).current_option() == "On device";
+          then:
+            - lambda: id(va).set_use_wake_word(false);
+            - micro_wake_word.start
+          else:
+            - lambda: id(va).set_use_wake_word(true);
+            - voice_assistant.start
+    on_turn_on:
+      - lambda: id(va).set_use_wake_word(false);
+      - voice_assistant.stop:
+      - micro_wake_word.stop:
+      - delay: 150ms
+      # Turn on the repeat mode and pause for 1000 ms between playlist items/repeats
+      - lambda: id(led).turn_on().set_brightness(1.0).perform();
+      - lambda: |-
+          id(speaker_media_player)
+            ->make_call()
+            .set_command(media_player::MediaPlayerCommand::MEDIA_PLAYER_COMMAND_REPEAT_ONE)
+            .set_announcement(true)
+            .perform();
+          id(speaker_media_player)->set_playlist_delay_ms(speaker::AudioPipelineType::ANNOUNCEMENT, 1000);
+      - media_player.speaker.play_on_device_media_file:
+          media_file: timer_finished_sound
+          announcement: true
+      - delay: 15min
+      - switch.turn_off: timer_ringing
+
+  - platform: template
+    id: wake_sound
+    name: Play wake sound
+    icon: mdi:music
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
+  - platform: template
+    id: mute_response_switch
+    name: Mute Responses
+    icon: mdi:chat-sleep
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
+  - platform: template
+    id: ext_media_mute
+    icon: 'mdi:volume-off'
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+    on_turn_on:
+      then:
+        - homeassistant.action:
+            action: media_player.volume_mute
+            data:
+              entity_id: media_player.${external_media_player}
+              is_volume_muted: "true"
+    on_turn_off:
+      - homeassistant.action:
+          action: media_player.volume_mute
+          data:
+            entity_id: media_player.${external_media_player}
+            is_volume_muted: "false"
+
+output:
+  - platform: ledc
+    pin: GPIO47
+    id: backlight_output
+
+  # IR 發射器電源啟用腳(GPIO44),低電位啟用
+  - platform: gpio
+    pin: GPIO44
+    id: ir_ctrl_enable
+
+light:
+  - platform: monochromatic
+    id: led
+    name: LCD Backlight
+    entity_category: config
+    output: backlight_output
+    restore_mode: ALWAYS_ON
+    default_transition_length: 50ms
+
+sensor:
+  - platform: aht10 # remove for no sensor version
+    i2c_id: bus_b
+    variant: AHT20
+    temperature:
+      name: "S3 Temperature"
+      id: s3temp
+    humidity:
+      name: "S3 Humidity"
+    update_interval: 60s
+
+  - platform: adc # remove for no sensor version
+    pin: GPIO10
+    id: battery_voltage
+    unit_of_measurement: "V"
+    accuracy_decimals: 1
+    device_class: "voltage"
+    entity_category: "diagnostic"
+    disabled_by_default: true
+    update_interval: 30s
+    attenuation: auto
+    filters:
+      - multiply: 4.11
+
+  - platform: copy # remove for no sensor version
+    id: battery_percent
+    source_id: battery_voltage
+    name: "Battery level"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    device_class: "battery"
+    entity_category: "diagnostic"
+    filters:
+      - lambda: return (x - 2.7) / (4.2 - 2.7) * 100;
+      - clamp:
+          min_value: 0
+          max_value: 100
+
+  - platform: uptime
+    id: up_sens
+    on_value:
+      - lambda: |-
+          int seconds = id(up_sens).state;
+          int days = seconds / 86400;
+          int hours = seconds / 3600;
+          int minutes = (seconds % 3600) / 60;
+          seconds %= 60;
+          id(up_sens_text).publish_state(str_sprintf("%03d:%02d:%02d:%02d", days, hours, minutes, seconds));
+    update_interval: 30s
+
+  - platform: wifi_signal
+    name: "WiFi db"
+    id: wifi_signal_db
+    update_interval: 30s
+
+  - platform: copy
+    source_id: wifi_signal_db
+    name: "WiFi Signal"
+    id: wifi_percent
+    filters:
+      - lambda: return min(max(2 * (x + 100.0), 0.0), 100.0);
+    unit_of_measurement: "%"
+    entity_category: "diagnostic"
+    device_class: ""
+
+text_sensor:
+  # 不截斷：舊版以 byte 截斷會把中文 (3 bytes/字) 切壞
+  - id: text_request
+    platform: template
+
+  - id: text_response
+    platform: template
+
+  - platform: wifi_info
+    ip_address:
+      name: IP Address
+      id: ip_addr
+      entity_category: "diagnostic"
+    ssid:
+      id: connected_ssid
+      name: SSID
+      entity_category: "diagnostic"
+    bssid:
+      id: connected_bssid
+      name: BSSID
+      entity_category: "diagnostic"
+    mac_address:
+      id: device_mac
+
+  - platform: template
+    id: up_sens_text
+    name: Device uptime
+    entity_category: "diagnostic"
+    icon: mdi:clock
+
+  - platform: template
+    id: wakeword_location
+
+  - platform: template
+    id: time_remaining_0
+    name: Timer
+    icon: mdi:clock
+
+  - platform: template
+    id: time_remaining_1
+
+  - platform: template
+    id: time_display_format
+    update_interval: never
+  - platform: homeassistant
+    name: "Alarm Status"
+    entity_id: alarm_control_panel.alarmo
+    id: alarm_status
+
+text:
+  - platform: template
+    name: "Notification Text"
+    id: notification_text
+    mode: text
+    optimistic: true
+    on_value:
+      then:
+        - lambda: |-
+            if (!id(notification_text).state.empty() &&
+                (id(previous_notification_text).empty() || id(notification_text).state != id(previous_notification_text))) {
+              id(previous_notification_text) = id(notification_text).state;
+              id(show_notification).execute();
+            }
+
+i2s_audio:
+  - id: i2s_audio_bus
+    i2s_lrclk_pin:
+      number: GPIO45
+      ignore_strapping_warning: true
+    i2s_bclk_pin: GPIO17
+    i2s_mclk_pin: GPIO2
+
+audio_adc:
+  - platform: es7210
+    id: es7210_adc
+    i2c_id: bus_a
+    bits_per_sample: 16bit
+    sample_rate: 16000
+
+audio_dac:
+  - platform: es8311
+    id: es8311_dac
+    i2c_id: bus_a
+    bits_per_sample: 16bit
+    sample_rate: 48000
+
+microphone:
+  - platform: i2s_audio
+    id: box_mic
+    sample_rate: 16000
+    i2s_din_pin: GPIO16
+    bits_per_sample: 16bit
+    adc_type: external
+
+    on_data:
+      - lambda: |
+          // 計算這一段聲音的音量 (RMS → dBFS → 0..1)，給聆聽頁的聲波用
+          const size_t n = x.size() / 2;
+          if (n == 0) return;
+          float sum = 0.0f;
+          for (size_t i = 0; i < n; i++) {
+            // 逐位元組組成 16-bit 樣本，避免未對齊的記憶體讀取
+            int16_t v = (int16_t) (x[2 * i] | (x[2 * i + 1] << 8));
+            sum += (float) v * (float) v;
+          }
+          float rms = sqrtf(sum / n) / 32768.0f;
+          float db = 20.0f * log10f(rms + 1e-6f);
+          float lvl = (db + 55.0f) / 35.0f;        // -55 dBFS → 0，-20 dBFS → 1
+          if (lvl < 0.0f) lvl = 0.0f;
+          if (lvl > 1.0f) lvl = 1.0f;
+          // 聲音變大立刻跟上，變小時慢慢退
+          id(mic_level) = (lvl > id(mic_level)) ? lvl : id(mic_level) * 0.85f;
+
+speaker:
+  - id: i2s_audio_speaker
+    platform: i2s_audio
+    i2s_audio_id: i2s_audio_bus
+    i2s_dout_pin: GPIO15
+    dac_type: external
+    sample_rate: 48000
+    bits_per_sample: 16bit
+    channel: left
+    audio_dac: es8311_dac
+    buffer_duration: 500ms  # Increased for stability without timeout @youkorr
+  # Virtual speakers to combine the announcement and media streams together into one output
+  - id: mixing_speaker
+    platform: mixer
+    output_speaker: i2s_audio_speaker
+    source_speakers:
+      - id: announcement_mixing_input
+      - id: media_mixing_input
+  # Vritual speakers to resample each pipelines' audio, if necessary, as the mixer speaker requires the same sample rate
+  - platform: resampler
+    id: announcement_resampling_speaker
+    output_speaker: announcement_mixing_input
+    sample_rate: 48000  # Added explicit sample rate
+  - platform: resampler
+    id: media_resampling_speaker
+    output_speaker: media_mixing_input
+    sample_rate: 48000  # Added explicit sample rate
+
+media_player:
+  - platform: speaker
+    name: Media Player
+    id: speaker_media_player
+    volume_increment: 0.05
+    volume_min: 0.5
+    volume_max: 0.8
+    task_stack_in_psram: true
+    announcement_pipeline:
+      speaker: announcement_resampling_speaker
+      format: FLAC
+      sample_rate: 48000
+      num_channels: 1  # S3 Box only has one output channel
+    media_pipeline:
+      speaker: media_resampling_speaker
+      format: FLAC  # FLAC is the least processor intensive codec
+      num_channels: 2
+      sample_rate: 48000
+    files:
+      - id: timer_finished_sound
+        file: https://raw.githubusercontent.com/esphome/home-assistant-voice-pe/dev/sounds/timer_finished.flac
+      - id: wake_sound_file
+        file: https://raw.githubusercontent.com/BigBobbas/ESP32-S3-Box3-Custom-ESPHome/main/sounds/awake.flac
+    on_state:
+      then:
+        - if:
+            condition:
+              and:
+                - media_player.is_playing:
+  # 播放的是語音助理自己的回答時不要停止，否則會清掉「接續對話」
+                - not:
+                    voice_assistant.is_running:
+            then:
+              - micro_wake_word.stop
+              - voice_assistant.stop
+        - if:
+            condition:
+              and:
+                - lambda: return id(global_is_assisting) == false;
+                - or:
+                    - media_player.is_idle
+                    - media_player.is_paused
+            then:
+              - if:
+                  condition:
+                    and:
+                      - switch.is_off: mute_switch
+                      - lambda: return id(wake_word_engine_location).current_option() == "On device";
+                  then:
+                    - micro_wake_word.start
+                  else:
+                    - if:
+                        condition:
+                          - switch.is_off: mute_switch
+                        then:
+                          - voice_assistant.start
+        - if:
+            condition:
+              and:
+                - switch.is_off: timer_ringing
+                - not:
+                    voice_assistant.is_running:
+                - not:
+                    media_player.is_announcing:
+            then:
+              - mixer_speaker.apply_ducking:
+                  id: media_mixing_input
+                  decibel_reduction: 0
+                  duration: 1.0s
+    on_play:
+      - wait_until:
+          - lambda: return id(global_is_assisting) == false;
+    on_announcement:
+      - mixer_speaker.apply_ducking:
+          id: media_mixing_input
+          decibel_reduction: 20
+          duration: 0.0s
+
+micro_wake_word:
+  vad:
+    model: ${wake_model_vad}
+  models:
+    - model: ${wake_model}
+  on_wake_word_detected:
+    - lambda: id(global_is_assisting) = true;
+    - delay: 50ms
+    - if:
+        condition:
+          and:
+            - switch.is_off: output_audio
+            - switch.is_on: wake_sound
+        then:
+          - media_player.speaker.play_on_device_media_file:
+              media_file: wake_sound_file
+              announcement: true
+          - wait_until:
+              not:
+                - media_player.is_announcing:
+          - delay: 150ms
+        else:
+          if:
+            condition:
+              and:
+                - switch.is_on: output_audio
+                - switch.is_on: wake_sound
+            then:
+              - homeassistant.service:
+                  service: media_player.play_media
+                  data:
+                    entity_id: media_player.${external_media_player}
+                    media_content_id: '${home_assistant_host}/local/sounds/awake.mp3'
+                    media_content_type: music
+    - script.execute: { id: bx_voice_overlay, state: "listening", text: "" }
+    - delay: 100ms
+    - voice_assistant.start:
+        wake_word: !lambda return wake_word;
+
+voice_assistant:
+  id: va
+  microphone: box_mic
+  media_player: speaker_media_player
+  use_wake_word: true
+  noise_suppression_level: 2
+  auto_gain: 31dBFS
+  volume_multiplier: 4.0
+  on_wake_word_detected:
+    - lambda: id(global_is_assisting) = true;
+    - voice_assistant.stop:
+    - lambda: id(va).set_use_wake_word(false);
+    - if:
+        condition:
+          and:
+            - switch.is_off: output_audio
+            - switch.is_on: wake_sound
+        then:
+          # - voice_assistant.stop:
+          # - delay: 150ms
+          # - if:
+              # condition:
+                # not:
+                  # microphone.is_capturing:
+              # then:
+          - media_player.speaker.play_on_device_media_file:
+              media_file: wake_sound_file
+              announcement: true
+          - wait_until:
+              not:
+                - media_player.is_announcing:
+          - delay: 150ms
+          - lambda: id(va).set_use_wake_word(false);
+          - script.execute: { id: bx_voice_overlay, state: "listening", text: "" }
+        else:
+          if:
+            condition:
+              and:
+                - switch.is_on: wake_sound
+                - switch.is_on: output_audio
+            then:
+              - homeassistant.service:
+                  service: media_player.play_media
+                  data:
+                    entity_id: media_player.${external_media_player}
+                    media_content_id: '${home_assistant_host}/local/sounds/awake.mp3'
+                    media_content_type: music
+    - voice_assistant.start
+  on_start:
+    if:
+      condition:
+        - lambda: 'return id(bx_vo_mode) == "listening";'
+        - lambda: 'return id(bx_vo_mode) == "thinking";'
+      then:
+        - script.execute: bx_go_home
+  on_listening:
+    - text_sensor.template.publish:
+        id: text_request
+        state: "..."
+    - text_sensor.template.publish:
+        id: text_response
+        state: "..."
+    - script.execute: saver_enabled
+    - script.execute: { id: bx_voice_overlay, state: "listening", text: "" }
+  on_stt_end:
+    - text_sensor.template.publish:
+        id: text_request
+        state: !lambda return x;
+  on_stt_vad_end:
+    - script.execute: { id: bx_voice_overlay, state: "thinking", text: "" }
+  on_tts_start:
+    - text_sensor.template.publish:
+        id: text_response
+        state: !lambda return x;
+    - script.stop: reply_timeout
+    - script.execute: { id: bx_voice_overlay, state: "replying", text: !lambda return id(text_response).state; }
+  on_tts_end:
+    - if:
+        condition:
+          and:
+            - switch.is_on: mute_response_switch
+            - switch.is_off: media_mute
+            - switch.is_off: ext_media_mute
+        then:
+          - switch.turn_on: media_mute
+          - switch.turn_on: ext_media_mute
+    - if:
+        condition:
+          - switch.is_on: output_audio
+        then:
+          - homeassistant.service:
+              service: media_player.play_media
+              data:
+                entity_id: media_player.${external_media_player}
+                media_content_id: !lambda 'return x;'
+                media_content_type: music
+                announce: "false"
+
+  on_error:
+    - if:
+        condition:
+          not:
+            - voice_assistant.is_running
+        then:
+          - script.execute: { id: bx_voice_overlay, state: "error", text: "請再說一次" }
+          - delay: 4s
+          - if:
+              condition:
+                - lambda: 'return id(bx_vo_mode) == "error";'
+              then:
+                - script.execute: bx_go_home
+    - lambda: id(global_is_assisting) = false;
+
+  on_idle:
+    - if:
+        condition:
+          not:
+            lambda: 'return id(bx_vo_mode) == "replying";'
+        then:
+          - script.execute: bx_go_home
+  on_end:
+    - wait_until:
+        not:
+          voice_assistant.is_running:
+    - mixer_speaker.apply_ducking:
+        id: media_mixing_input
+        decibel_reduction: 0
+        duration: 1.0s
+    - lambda: id(global_is_assisting) = false;
+    - if:
+        condition:
+          and:
+            - switch.is_off: mute_switch
+            - lambda: return id(wake_word_engine_location).current_option() == "On device";
+        then:
+          - voice_assistant.stop
+          - micro_wake_word.start
+
+        else:
+          if:
+            condition:
+              - switch.is_off: mute_switch
+            then:
+              - lambda: id(va).set_use_wake_word(false);
+              - voice_assistant.stop:
+              - delay: 100ms
+              - lambda: id(va).set_use_wake_word(true);
+              - delay: 100ms
+              - voice_assistant.start
+    - if:
+        condition:
+          and:
+            - switch.is_on: mute_response_switch
+            - switch.is_on: media_mute
+            - switch.is_on: ext_media_mute
+        then:
+          - switch.turn_off: media_mute
+          - switch.turn_off: ext_media_mute
+    - script.execute: reply_timeout
+
+  on_client_connected:
+    - if:
+        condition:
+          and:
+            - switch.is_off: mute_switch
+            - lambda: return id(wake_word_engine_location).current_option() == "On device";
+        then:
+          - micro_wake_word.start
+        else:
+          - if:
+              condition:
+                - switch.is_off: mute_switch
+              then:
+                - lambda: id(va).set_use_wake_word(true);
+                - voice_assistant.start
+  on_timer_started:
+    - script.execute: timer_ending
+  on_timer_cancelled:
+    - lambda: id(time_remaining_0).publish_state ("0:00:00");
+  on_timer_tick:
+    - lambda: |-
+        int seconds = timers[0].seconds_left;
+        int hours = seconds / 3600;
+        int minutes = (seconds % 3600) / 60;
+        seconds %= 60;
+        id(time_remaining_0).publish_state(str_sprintf("%d:%02d:%02d", hours, minutes, seconds));
+  on_timer_finished:
+    if:
+      condition:
+        - switch.is_on: output_audio
+      then:
+        - switch.turn_on: timer_ringing
+        - script.execute: timer_started_external
+        - script.execute: bx_timer_finished
+      else:
+        - if:
+            condition:
+              - switch.is_off: output_audio
+            then:
+              - switch.turn_on: timer_ringing
+              # - script.execute: timer_started
+              - script.execute: bx_timer_finished
+
+spi:
+  clk_pin: 7
+  mosi_pin: 6
+
+remote_receiver:
+  id: ir_rx
+  pin:
+    number: GPIO38          # 官方 BSP_IR_RX_GPIO
+    inverted: true
+    mode:
+      input: true
+      pullup: true
+  # dump 已關閉以省記憶體(救回語音喚醒模型)。
+  # 若日後要再 dump 新遙控器,把下一行 # 拿掉、重刷即可。
+  # dump: all
+  buffer_size: 2kb
+  idle: 25ms
+
+remote_transmitter:
+  id: ir_tx
+  pin: GPIO39               # 官方 BSP_IR_TX_GPIO
+  carrier_duty_percent: 50%
+
+# ===== 三洋 SAC-V74HF 冷氣(Coolix 協定,已實測確認)=====
+
+climate:
+  - platform: coolix
+    name: "客廳冷氣"
+    supports_heat: true          # V74HF 是冷暖機,保留暖氣模式
+    transmitter_id: ir_tx
+    receiver_id: ir_rx           # 也接收,讓 HA 能跟著實體遙控器同步狀態
+# ===================================================
+
+i2c:
+  - id: bus_a
+    sda: GPIO08
+    scl: GPIO18
+    scan: true
+    sda_pullup_enabled: true
+    scl_pullup_enabled: true
+    frequency: 100kHz
+
+  - sda: GPIO41
+    scl: GPIO40
+    scan: true
+    sda_pullup_enabled: true
+    scl_pullup_enabled: true
+    frequency: 50kHz
+    id: bus_b
+
+touchscreen:
+  - platform: gt911
+    i2c_id: bus_a
+    address: 0x5D
+    id: gt911_touchscreen
+    interrupt_pin:
+      number: GPIO3
+      ignore_strapping_warning: true
+    on_touch:
+      - lambda: id(led).turn_on().set_brightness(id(s_default_brightness).state /100).perform();
+    on_release:
+      - script.execute: saver_enabled
+
+binary_sensor:
+###### top left hand physical button #######
+  - platform: gpio
+    id: top_left_button
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+      ignore_strapping_warning: true
+    on_press:
+      - if:
+          condition:
+            - lambda: 'return id(bx_page) == 9;'
+          then:
+            - lambda: id(led).turn_on().set_brightness(id(s_default_brightness).state /100).perform();
+            - script.execute: bx_go_home
+            - script.execute: saver_enabled
+          else:
+            if:
+              condition:
+                - lambda: 'return id(bx_page) == 0 && id(bx_vo_mode) == "idle";'
+              then:
+                - script.execute: saver_enabled
+                - script.execute: { id: bx_nav, page: 9 }
+# #######     red circle home button   #####################
+  - platform: gt911
+    id: home_button
+    index: 0
+    on_click:
+      # 短按：回首頁 (原本功能)
+      - min_length: 10ms
+        max_length: 500ms
+        then:
+          - if:
+              condition:
+                - lambda: 'return id(bx_page) == 0 && id(bx_vo_mode) == "idle";'
+              then:
+                - script.execute: saver_enabled
+              else:
+                - lambda: id(led).turn_on().set_brightness(id(s_default_brightness).state /100).perform();
+                - script.execute: bx_go_home
+      # 長按約 1 秒後放開：直接開始聽指令，不用喊喚醒詞
+      - min_length: 600ms
+        max_length: 5s
+        then:
+          - script.execute: start_listening
+  - platform: gpio
+    pin:
+      number: GPIO21
+    name: "Presence detect"
+    disabled_by_default: false
+    device_class: "occupancy"
+    on_state:
+      if:
+        condition:
+          and:
+            - switch.is_on: s_saver
+            - switch.is_on: s_saver_presc
+            - lambda: 'return id(bx_page) == 9;'
+        then:
+          - script.execute: bx_go_home
+          - script.execute: saver_enabled
+
+##### satus bar buttons #####

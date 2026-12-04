@@ -1,4 +1,5 @@
-# S3-BOX-3 預覽假資料。PREVIEW_PAGE：0 主畫面 1 燈條 2 播放中 3 控制 4 播放到 9 待機 11 語音
+# S3-BOX-3 預覽假資料。PREVIEW_PAGE：0 主畫面 1 燈條 2 播放中 3 控制 4 播放到 5 設定 9 待機
+# 11 語音、12 計時結束、13 通知
 esphome:
   on_boot:
     - priority: -200
@@ -33,4 +34,15 @@ esphome:
             const char *e = getenv("PREVIEW_PAGE");
             int p = e ? atoi(e) : 0;
             if (p == 11) { id(bx_nav)->execute(0); id(bx_voice_button)->execute(); }
+            else if (p == 12) { id(bx_nav)->execute(0); lv_label_set_text(id(bx_timer_name), "5 分鐘計時"); lv_obj_remove_flag(id(bx_timer), LV_OBJ_FLAG_HIDDEN); }
+            else if (p == 13) { id(bx_nav)->execute(0); id(bx_message)->execute("通知", "洗衣機洗好了，記得晾衣服。"); }
             else id(bx_nav)->execute(p);
+            // 狀態列示範：計時中、麥克風靜音
+            lv_label_set_text(id(bx_timer_chip), "4:52");
+            lv_obj_remove_flag(id(bx_timer_chip), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(bx_mute_i), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_state(id(bx_set_saver), LV_STATE_CHECKED);
+            lv_obj_add_state(id(bx_set_chime), LV_STATE_CHECKED);
+            lv_obj_add_state(id(bx_set_mute), LV_STATE_CHECKED);
+            lv_label_set_text(id(bx_set_bright_t), "100%");
+            lv_label_set_text(id(bx_set_net), "Wi-Fi -58 dBm · 192.168.88.21");

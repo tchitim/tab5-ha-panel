@@ -1,10 +1,11 @@
 # S3-BOX-3 畫面（320×240）。配色與 Tab5 共用 theme.yaml，版面對照設計畫布「S3-BOX-3」那一排。
-# 頁面：bx_home 主畫面、bx_light 燈條、bx_music 播放中、bx_ctl 控制、bx_out 播放到、bx_standby 待機
+# 頁面：bx_home 主畫面、bx_light 燈條、bx_music 播放中、bx_ctl 控制、bx_out 播放到、bx_set 設定、bx_standby 待機
 # 語音覆蓋層在 top_layer（bx_vo）。
 
 globals:
-  - { id: bx_page, type: int, initial_value: "0" }      # 0 主畫面 1 燈條 2 播放中 3 控制 4 播放到 9 待機
+  - { id: bx_page, type: int, initial_value: "0" }      # 0 主畫面 1 燈條 2 播放中 3 控制 4 播放到 5 設定 9 待機
   - { id: bx_out_return, type: int, initial_value: "3" }
+  - { id: bx_vo_mode, type: std::string, initial_value: '"idle"' }
 
 lvgl:
   displays: ${display_id}
@@ -81,15 +82,6 @@ lvgl:
         bg_color: ${c_text}
         radius: 2
 
-  on_idle:
-    timeout: 3min
-    then:
-      - if:
-          condition:
-            lambda: 'return id(bx_page) != 9;'
-          then:
-            - script.execute: { id: bx_nav, page: 9 }
-
   top_layer:
     widgets:
       # ── 語音覆蓋層 ──
@@ -105,6 +97,8 @@ lvgl:
           pad_all: 0
           hidden: true
           scrollable: false
+          on_click:
+            - script.execute: bx_voice_close
           widgets:
             - obj:
                 x: 12
@@ -154,6 +148,83 @@ lvgl:
                 long_mode: WRAP
             - label: { text: "說「Stop」可以打斷", x: 12, y: 214, text_color: "${c_text3}" }
 
+      # ── 訊息（通知、韌體更新） ──
+      - obj:
+          id: bx_msg
+          x: 0
+          y: 0
+          width: 320
+          height: 240
+          bg_color: 0x05070A
+          bg_opa: 78%
+          radius: 0
+          pad_all: 0
+          hidden: true
+          scrollable: false
+          widgets:
+            - obj:
+                styles: bx_card
+                x: 16
+                y: 36
+                width: 288
+                height: 168
+                pad_all: 14
+                border_width: 1
+                border_color: ${c_line}
+                scrollable: false
+                widgets:
+                  - label: { id: bx_msg_title, text: "", text_font: bx22, x: 0, y: -2, width: 258, height: 30, long_mode: DOT }
+                  - label: { id: bx_msg_text, text: "", text_font: bx16, x: 0, y: 30, width: 258, height: 72, long_mode: WRAP }
+                  - button:
+                      id: bx_msg_ok
+                      x: 158
+                      y: 104
+                      width: 100
+                      height: 34
+                      bg_color: ${c_accent}
+                      on_click:
+                        - lvgl.widget.hide: bx_msg
+                      widgets:
+                        - label: { text: "知道了", text_font: bxt16, align: CENTER, text_color: "${c_bg}" }
+
+      # ── 計時結束 ──
+      - obj:
+          id: bx_timer
+          x: 0
+          y: 0
+          width: 320
+          height: 240
+          bg_color: ${c_bg}
+          bg_opa: COVER
+          radius: 0
+          pad_all: 0
+          hidden: true
+          scrollable: false
+          widgets:
+            - obj:
+                x: 124
+                y: 26
+                width: 72
+                height: 72
+                radius: 36
+                bg_color: ${c_warn_soft}
+                pad_all: 0
+                widgets:
+                  - label: { text: "\U000F13AB", text_font: bxi30, align: CENTER, text_color: "${c_warn}" }
+            - label: { text: "時間到", text_font: bxt18, align: TOP_MID, y: 110 }
+            - label: { id: bx_timer_name, text: "", align: TOP_MID, y: 138, text_color: "${c_text2}" }
+            - button:
+                x: 60
+                y: 170
+                width: 200
+                height: 48
+                radius: 24
+                bg_color: ${c_warn}
+                on_click:
+                  - script.execute: bx_timer_stop
+                widgets:
+                  - label: { text: "停止", text_font: bxt18, align: CENTER, text_color: "${c_bg}" }
+
   pages:
     # ════════ 主畫面 ════════
     - id: bx_home
@@ -162,8 +233,19 @@ lvgl:
       widgets:
         - label: { id: bx_time, text: "--:--", text_font: bxn18, x: 10, y: 5 }
         - label: { id: bx_date, text: "", x: 66, y: 9, text_color: "${c_text2}" }
+        - label: { id: bx_timer_chip, text: "", x: 176, y: 9, width: 64, text_align: RIGHT, text_color: "${c_warn}", hidden: true }
+        - label: { id: bx_mute_i, text: "\U000F036D", text_font: bxi16, x: 246, y: 9, text_color: "${c_warn}", hidden: true }
         - label: { id: bx_ha_i, text: "\U000F02DC", text_font: bxi16, x: 270, y: 9, text_color: "${c_text2}" }
         - label: { id: bx_wifi_i, text: "\U000F05A9", text_font: bxi16, x: 294, y: 9, text_color: "${c_text2}" }
+        - button:
+            id: bx_status_btn
+            x: 240
+            y: 0
+            width: 80
+            height: 30
+            bg_opa: TRANSP
+            on_click:
+              - script.execute: { id: bx_nav, page: 5 }
 
         # 室外／室內
         - obj:
@@ -660,6 +742,76 @@ lvgl:
               - label: { text: "\U000F02DC", text_font: bxi20, align: LEFT_MID, x: 8, text_color: "${c_text2}" }
               - label: { text: "全部", text_font: bxt16, align: LEFT_MID, x: 34 }
 
+    # ════════ 設定 ════════
+    - id: bx_set
+      bg_color: ${c_bg}
+      scrollable: false
+      widgets:
+        - button:
+            x: 8
+            y: 6
+            width: 36
+            height: 30
+            radius: 15
+            bg_color: ${c_card}
+            on_click:
+              - script.execute: { id: bx_nav, page: 0 }
+            widgets:
+              - label: { text: "\U000F0141", text_font: bxi20, align: CENTER }
+        - label: { text: "設定", text_font: bxt18, x: 52, y: 9 }
+        - label: { text: "螢幕亮度", x: 12, y: 46 }
+        - slider:
+            id: bx_set_bright
+            x: 100
+            y: 52
+            width: 140
+            height: 6
+            min_value: 20
+            max_value: 100
+            value: 100
+            on_value:
+              - lvgl.label.update: { id: bx_set_bright_t, text: !lambda 'return str_sprintf("%d%%", (int) x);' }
+            on_release:
+              - script.execute: { id: bx_setting, key: "brightness", value: !lambda 'return (int) x;' }
+        - label: { id: bx_set_bright_t, text: "", x: 250, y: 46, width: 58, text_align: RIGHT, text_color: "${c_text2}" }
+        - label: { text: "閒置時進入待機", x: 12, y: 82 }
+        - switch:
+            id: bx_set_saver
+            x: 264
+            y: 78
+            width: 44
+            height: 26
+            indicator: { checked: { bg_color: "${c_accent}" } }
+            on_change: [ script.execute: { id: bx_setting, key: "saver", value: !lambda 'return (int) x;' } ]
+        - label: { text: "待機後關閉螢幕", x: 12, y: 116 }
+        - switch:
+            id: bx_set_blank
+            x: 264
+            y: 112
+            width: 44
+            height: 26
+            indicator: { checked: { bg_color: "${c_accent}" } }
+            on_change: [ script.execute: { id: bx_setting, key: "blank", value: !lambda 'return (int) x;' } ]
+        - label: { text: "麥克風靜音", x: 12, y: 150 }
+        - switch:
+            id: bx_set_mute
+            x: 264
+            y: 146
+            width: 44
+            height: 26
+            indicator: { checked: { bg_color: "${c_warn}" } }
+            on_change: [ script.execute: { id: bx_setting, key: "mute", value: !lambda 'return (int) x;' } ]
+        - label: { text: "喚醒提示音", x: 12, y: 184 }
+        - switch:
+            id: bx_set_chime
+            x: 264
+            y: 180
+            width: 44
+            height: 26
+            indicator: { checked: { bg_color: "${c_accent}" } }
+            on_change: [ script.execute: { id: bx_setting, key: "chime", value: !lambda 'return (int) x;' } ]
+        - label: { id: bx_set_net, text: "", x: 12, y: 216, width: 296, height: 20, long_mode: DOT, text_color: "${c_text3}" }
+
     # ════════ 待機 ════════
     - id: bx_standby
       bg_color: 0x000000
@@ -682,6 +834,7 @@ script:
       - if: { condition: { lambda: 'return page == 2;' }, then: [ lvgl.page.show: { id: bx_music, animation: NONE } ] }
       - if: { condition: { lambda: 'return page == 3;' }, then: [ lvgl.page.show: { id: bx_ctl, animation: NONE } ] }
       - if: { condition: { lambda: 'return page == 4;' }, then: [ lvgl.page.show: { id: bx_out, animation: NONE } ] }
+      - if: { condition: { lambda: 'return page == 5;' }, then: [ lvgl.page.show: { id: bx_set, animation: NONE } ] }
       - if: { condition: { lambda: 'return page == 9;' }, then: [ lvgl.page.show: { id: bx_standby, animation: NONE } ] }
 
   # 語音覆蓋層：idle / listening / thinking / replying / error
@@ -690,6 +843,7 @@ script:
     parameters: { state: string, text: string }
     then:
       - lambda: |-
+          id(bx_vo_mode) = state;
           lv_obj_t *s = id(bx_vo);
           if (state == "idle") { lv_obj_add_flag(s, LV_OBJ_FLAG_HIDDEN); return; }
           lv_obj_remove_flag(s, LV_OBJ_FLAG_HIDDEN);
@@ -708,3 +862,15 @@ script:
           lv_label_set_text(id(bx_vo_heard), text.c_str());
           if (text.empty()) lv_obj_add_flag(id(bx_vo_heard_box), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_remove_flag(id(bx_vo_heard_box), LV_OBJ_FLAG_HIDDEN);
+  # 關掉覆蓋層回主畫面
+  - id: bx_go_home
+    then:
+      - script.execute: { id: bx_voice_overlay, state: "idle", text: "" }
+      - script.execute: { id: bx_nav, page: 0 }
+  - id: bx_message
+    parameters: { title: string, text: string }
+    then:
+      - lambda: |-
+          lv_label_set_text(id(bx_msg_title), title.c_str());
+          lv_label_set_text(id(bx_msg_text), text.c_str());
+      - lvgl.widget.show: bx_msg

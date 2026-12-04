@@ -37,7 +37,7 @@ font:
     size: 16
     bpp: 4
     glyphs: ["\U000F05A9", "\U000F05AA", "\U000F02DC", "\U000F0425", "\U000F0141", "\U000F0142",
-             "\U000F04C3", "\U000F0156", "\U000F057E", "\U000F012C"]
+             "\U000F04C3", "\U000F0156", "\U000F057E", "\U000F012C", "\U000F036D"]
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: bxi20
     size: 20
@@ -50,4 +50,4 @@ font:
     id: bxi30
     size: 30
     bpp: 4
-    glyphs: ["\U000F040A", "\U000F03E4", "\U000F04AE", "\U000F04AD", "\U000F036C", "\U000F075A"]
+    glyphs: ["\U000F040A", "\U000F03E4", "\U000F04AE", "\U000F04AD", "\U000F036C", "\U000F075A", "\U000F13AB"]

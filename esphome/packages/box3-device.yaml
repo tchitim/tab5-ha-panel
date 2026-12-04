@@ -1,0 +1,177 @@
+# S3-BOX-3 實機：螢幕、封面下載、畫面與硬體功能的連接（語音、計時器、設定頁、狀態圖示）
+spi:
+  clk_pin: 7
+  mosi_pin: 6
+
+display:
+  - platform: ili9xxx
+    id: s3_box_lcd
+    model: S3BOX
+    data_rate: 40MHz
+    cs_pin: 5
+    dc_pin: 4
+    reset_pin:
+      number: 48
+      inverted: true
+    invert_colors: false
+    update_interval: never
+    auto_clear_enabled: false
+
+# 專輯封面：主畫面 50、播放中 140、控制頁 44
+image:
+  - platform: online_image
+    id: bx_cover_big
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 140x140
+    on_download_finished:
+      - lvgl.image.update: { id: bx_cover_b, src: bx_cover_big }
+      - lvgl.widget.show: bx_cover_b
+      - script.execute: bx_cover_next
+    on_error:
+      - lvgl.widget.hide: bx_cover_b
+      - script.execute: bx_cover_next
+  - platform: online_image
+    id: bx_cover_small
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 50x50
+    on_download_finished:
+      - lvgl.image.update: { id: bx_cover_s, src: bx_cover_small }
+      - lvgl.widget.show: bx_cover_s
+      - script.execute: bx_cover_next
+    on_error:
+      - lvgl.widget.hide: bx_cover_s
+      - script.execute: bx_cover_next
+  - platform: online_image
+    id: bx_cover_tiny
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 44x44
+    on_download_finished:
+      - lvgl.image.update: { id: bx_cover_c, src: bx_cover_tiny }
+      - lvgl.widget.show: bx_cover_c
+    on_error:
+      - lvgl.widget.hide: bx_cover_c
+
+globals:
+  - { id: bx_cover_url, type: std::string, initial_value: '""' }
+  - { id: bx_cover_step, type: int, initial_value: "0" }
+
+script:
+  # 換歌時依序下載三種大小（同時下載會搶記憶體）
+  - id: bx_load_cover
+    mode: restart
+    parameters: { url: string }
+    then:
+      - lambda: |-
+          id(bx_cover_url) = url;
+          id(bx_cover_step) = 0;
+      - if:
+          condition:
+            lambda: 'return url.rfind("http", 0) != 0;'
+          then:
+            - lvgl.widget.hide: [bx_cover_b, bx_cover_s, bx_cover_c]
+            - online_image.release: bx_cover_big
+            - online_image.release: bx_cover_small
+            - online_image.release: bx_cover_tiny
+          else:
+            - online_image.set_url: { id: bx_cover_big, url: !lambda return url; }
+  - id: bx_cover_next
+    then:
+      - lambda: 'id(bx_cover_step)++;'
+      - if:
+          condition:
+            lambda: 'return id(bx_cover_step) == 1;'
+          then:
+            - online_image.set_url: { id: bx_cover_small, url: !lambda return id(bx_cover_url); }
+      - if:
+          condition:
+            lambda: 'return id(bx_cover_step) == 2;'
+          then:
+            - online_image.set_url: { id: bx_cover_tiny, url: !lambda return id(bx_cover_url); }
+
+  # 畫面上的「說話」鍵與語音覆蓋層
+  - id: bx_voice_button
+    then:
+      - script.execute: start_listening
+  - id: bx_voice_close
+    then:
+      - voice_assistant.stop:
+      - script.execute: bx_go_home
+
+  # 計時器
+  - id: bx_timer_finished
+    then:
+      - lambda: 'id(led).turn_on().set_brightness(1.0).perform();'
+      - lvgl.widget.show: bx_timer
+  - id: bx_timer_stop
+    then:
+      - switch.turn_off: timer_ringing
+      - lvgl.widget.hide: bx_timer
+      - lambda: 'id(time_remaining_0).publish_state("0:00:00");'
+
+  # 設定頁
+  - id: bx_setting
+    parameters: { key: string, value: int }
+    then:
+      - lambda: |-
+          if (key == "brightness") {
+            auto call = id(s_default_brightness).make_call();
+            call.set_value(value);
+            call.perform();
+          } else if (key == "saver") {
+            if (value) id(s_saver).turn_on(); else id(s_saver).turn_off();
+          } else if (key == "blank") {
+            if (value) id(s_saver_mode).turn_on(); else id(s_saver_mode).turn_off();
+          } else if (key == "mute") {
+            if (value) id(mute_switch).turn_on(); else id(mute_switch).turn_off();
+          } else if (key == "chime") {
+            if (value) id(wake_sound).turn_on(); else id(wake_sound).turn_off();
+          }
+
+voice_assistant:
+  on_stt_end:
+    - text_sensor.template.publish:
+        id: text_request
+        state: !lambda return x;
+    - script.execute: { id: bx_voice_heard, text: !lambda return x; }
+
+text_sensor:
+  - id: !extend time_remaining_0
+    on_value:
+      - lambda: |-
+          bool active = !x.empty() && x != "0:00:00";
+          std::string t = x;
+          if (t.rfind("0:", 0) == 0) t = t.substr(2);      // 不到一小時就不顯示小時
+          lv_label_set_text(id(bx_timer_chip), active ? t.c_str() : "");
+          if (active) lv_obj_remove_flag(id(bx_timer_chip), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(bx_timer_chip), LV_OBJ_FLAG_HIDDEN);
+
+# 狀態圖示、設定頁的開關：每秒同步一次（這些狀態也可能從 HA 改）
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto set_hidden = [](lv_obj_t *o, bool h) { if (h) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN); };
+          auto set_checked = [](lv_obj_t *o, bool c) { if (c) lv_obj_add_state(o, LV_STATE_CHECKED); else lv_obj_remove_state(o, LV_STATE_CHECKED); };
+          set_hidden(id(bx_mute_i), !id(mute_switch).state);
+          lv_label_set_text(id(bx_wifi_i), id(wifi_connection) ? "\U000F05A9" : "\U000F05AA");
+          lv_obj_set_style_text_color(id(bx_wifi_i), lv_color_hex(id(wifi_connection) ? ${c_text2} : ${c_warn}), 0);
+          lv_obj_set_style_text_color(id(bx_ha_i), lv_color_hex(id(api_connection) ? ${c_text2} : ${c_warn}), 0);
+          if (id(bx_page) == 5) {
+            set_checked(id(bx_set_saver), id(s_saver).state);
+            set_checked(id(bx_set_blank), id(s_saver_mode).state);
+            set_checked(id(bx_set_mute), id(mute_switch).state);
+            set_checked(id(bx_set_chime), id(wake_sound).state);
+            if (!lv_obj_has_state(id(bx_set_bright), LV_STATE_PRESSED)) {
+              int b = (int) id(s_default_brightness).state;
+              lv_slider_set_value(id(bx_set_bright), b, LV_ANIM_OFF);
+              lv_label_set_text(id(bx_set_bright_t), str_sprintf("%d%%", b).c_str());
+            }
+            std::string net = "Wi-Fi " + tab5::num(id(wifi_signal_db).state, 0, " dBm") + " · " + id(ip_addr).state;
+            lv_label_set_text(id(bx_set_net), net.c_str());
+          }
