@@ -1,0 +1,19 @@
+# 共用配色（Tab5 與 S3-BOX-3）。對照 docs/design.md。
+substitutions:
+  c_bg: "0x0D1015"
+  c_rail: "0x11151B"
+  c_card: "0x161B22"
+  c_card2: "0x1E242E"
+  c_line: "0x2A323E"
+  c_text: "0xF3F5F8"
+  c_text2: "0xAAB3C2"
+  c_text3: "0x808A9B"
+  c_accent: "0x6AA6FF"
+  c_accent_soft: "0x1D2B42"
+  c_warn: "0xF5A524"
+  c_warn_soft: "0x3A2A10"
+  c_ok: "0x4CC38A"
+
+  c_accent_line: "0x35507A"     # 開啟狀態的邊線
+  c_on_text: "0xC7D6EE"         # 開啟狀態卡片上的次文字
+  c_music_bg: "0x17120D"        # 音樂頁底色（暫定固定暖色）

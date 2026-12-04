@@ -1,0 +1,12 @@
+# S3-BOX-3 用到的 Home Assistant 實體（沿用原本 BOX-3 設定的名稱）
+substitutions:
+  bx_music: sensor.tab5_music            # ha/packages/tab5.yaml
+  bx_output: input_select.radio_output
+  bx_weather: weather.forecast_home
+  bx_outdoor_temp: sensor.outdoor_temperature
+  bx_indoor_temp: sensor.living_room_panel_temperature
+  bx_indoor_hum: sensor.living_room_panel_humidity
+  bx_piano: switch.gang_qin_jia_re_bang
+  bx_door: switch.door_door
+  bx_strip: light.wl5_wl5
+  bx_strip_brightness: sensor.wl5_brightness_pct

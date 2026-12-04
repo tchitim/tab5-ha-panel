@@ -1,0 +1,19 @@
+# 在電腦上預覽 S3-BOX-3 畫面（320×240）：
+#   esphome compile box3-preview.yaml
+#   PREVIEW_PAGE=0 .esphome/build/box3-preview/.pioenvs/box3-preview/program
+substitutions:
+  name: box3-preview
+  display_id: preview_display
+  lvgl_rotation: "0"
+
+esphome:
+  name: ${name}
+
+packages:
+  theme: !include packages/theme.yaml
+  entities: !include box3-entities.yaml
+  board: !include preview/box3-host.yaml
+  fonts: !include packages/box3-fonts.yaml
+  ui: !include packages/box3-ui.yaml
+  data: !include packages/box3-data.yaml
+  demo: !include preview/box3-demo.yaml

@@ -1,0 +1,36 @@
+# S3-BOX-3 預覽：320×240 視窗，不接 HA
+host:
+logger:
+  level: INFO
+api:
+
+display:
+  - platform: sdl
+    id: preview_display
+    auto_clear_enabled: false
+    update_interval: never
+    dimensions:
+      width: 320
+      height: 240
+touchscreen:
+  - platform: sdl
+
+time:
+  - platform: host
+    id: ha_time
+    timezone: Asia/Taipei
+
+image:
+  - { file: preview/cover.png, id: bx_cover_big, type: RGB565, resize: 140x140 }
+  - { file: preview/cover.png, id: bx_cover_small, type: RGB565, resize: 50x50 }
+  - { file: preview/cover.png, id: bx_cover_tiny, type: RGB565, resize: 44x44 }
+
+script:
+  - id: bx_load_cover
+    parameters: { url: string }
+    then:
+      - lvgl.widget.show: [bx_cover_b, bx_cover_s, bx_cover_c]
+  - id: bx_voice_button
+    then:
+      - script.execute: { id: bx_voice_overlay, state: "replying", text: "好的，已經把「キエンセラ」轉到客廳聲霸，書房停止播放。" }
+      - script.execute: { id: bx_voice_heard, text: "把書房的音樂轉到客廳" }

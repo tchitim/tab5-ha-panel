@@ -13,6 +13,7 @@ esphome:
 
 packages:
   entities: !include entities.yaml
+  theme: !include packages/theme.yaml
   board: !include preview/host-board.yaml
   fonts: !include packages/fonts.yaml
   cover: !include preview/cover-host.yaml

@@ -71,6 +71,18 @@ PREVIEW_PAGE=0 .esphome/build/tab5-preview/.pioenvs/tab5-preview/program
 
 `PREVIEW_PAGE`：0 首頁、1 音樂、2 房間、3 系統、9 待機、10 播放到、11 語音、12 停電。
 
+### S3-BOX-3
+
+S3-BOX-3 的新畫面（320×240）和 Tab5 共用配色（`packages/theme.yaml`），實體在 `box3-entities.yaml`。
+目前只有電腦預覽，實機設定（螢幕、語音、計時器等）還沒搬過來。
+
+```bash
+esphome compile box3-preview.yaml
+PREVIEW_PAGE=0 .esphome/build/box3-preview/.pioenvs/box3-preview/program
+```
+
+`PREVIEW_PAGE`：0 主畫面、1 燈條、2 播放中、3 控制、4 播放到、9 待機、11 語音。截圖在 [docs/screenshots/box3](docs/screenshots/box3)。
+
 ## 硬體
 
 - M5Stack Tab5：螢幕驅動有 ILI9881C、ST7123、ST7121 三版，看機身背面貼紙

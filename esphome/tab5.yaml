@@ -24,6 +24,7 @@ esphome:
 
 packages:
   entities: !include entities.yaml
+  theme: !include packages/theme.yaml
   board: !include packages/board.yaml
   display: !include packages/display-${display_variant}.yaml
   audio: !include packages/audio.yaml

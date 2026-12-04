@@ -1,0 +1,53 @@
+# S3-BOX-3 字型：螢幕小，字級 14 / 16 / 22；中日文 bpp 2
+font:
+  - file: "gfonts://Noto Sans TC@500"
+    id: bx14
+    size: 14
+    bpp: 2
+    glyphs: !include ../fonts/tc_glyphs.yaml
+    extras:
+      - { file: "gfonts://Noto Sans JP@500", glyphs: !include ../fonts/jp_glyphs.yaml }
+      - { file: "gfonts://Noto Sans@500", glyphs: !include ../fonts/latin_glyphs.yaml }
+  - file: "gfonts://Noto Sans TC@500"
+    id: bx16
+    size: 16
+    bpp: 2
+    glyphs: !include ../fonts/tc_glyphs.yaml
+    extras:
+      - { file: "gfonts://Noto Sans JP@500", glyphs: !include ../fonts/jp_glyphs.yaml }
+      - { file: "gfonts://Noto Sans@500", glyphs: !include ../fonts/latin_glyphs.yaml }
+  - file: "gfonts://Noto Sans TC@700"
+    id: bx22
+    size: 22
+    bpp: 2
+    glyphs: !include ../fonts/tc_glyphs.yaml
+    extras:
+      - { file: "gfonts://Noto Sans JP@700", glyphs: !include ../fonts/jp_glyphs.yaml }
+      - { file: "gfonts://Noto Sans@700", glyphs: !include ../fonts/latin_glyphs.yaml }
+  # 介面固定文字（粗體）
+  - { file: "gfonts://Noto Sans TC@700", id: bxt16, size: 16, bpp: 4, glyphs: !include ../fonts/ui_glyphs.yaml }
+  - { file: "gfonts://Noto Sans TC@700", id: bxt18, size: 18, bpp: 4, glyphs: !include ../fonts/ui_glyphs.yaml }
+  # 數字
+  - { file: "gfonts://Inter@600", id: bxn18, size: 18, bpp: 4, glyphs: "0123456789:-" }
+  - { file: "gfonts://Inter@300", id: bxn34, size: 34, bpp: 4, glyphs: "0123456789.°-—" }
+  - { file: "gfonts://Inter@200", id: bxn80, size: 80, bpp: 4, glyphs: "0123456789:-" }
+  # 圖示
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: bxi16
+    size: 16
+    bpp: 4
+    glyphs: ["\U000F05A9", "\U000F05AA", "\U000F02DC", "\U000F0425", "\U000F0141", "\U000F0142",
+             "\U000F04C3", "\U000F0156", "\U000F057E", "\U000F012C"]
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: bxi20
+    size: 20
+    bpp: 4
+    glyphs: ["\U000F0599", "\U000F0595", "\U000F0590", "\U000F0597", "\U000F0596", "\U000F0593",
+             "\U000F0591", "\U000F0594", "\U000F0598", "\U000F059D", "\U000F081A", "\U000F0335",
+             "\U000F036C", "\U000F049D", "\U000F0456", "\U000F075A", "\U000F0141", "\U000F17DB",
+             "\U000F04C3", "\U000F0D38", "\U000F02DC", "\U000F012C", "\U000F0156"]
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: bxi30
+    size: 30
+    bpp: 4
+    glyphs: ["\U000F040A", "\U000F03E4", "\U000F04AE", "\U000F04AD", "\U000F036C", "\U000F075A"]

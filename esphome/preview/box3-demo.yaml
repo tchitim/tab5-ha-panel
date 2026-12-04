@@ -1,0 +1,36 @@
+# S3-BOX-3 預覽假資料。PREVIEW_PAGE：0 主畫面 1 燈條 2 播放中 3 控制 4 播放到 9 待機 11 語音
+esphome:
+  on_boot:
+    - priority: -200
+      then:
+        - delay: 500ms
+        - lambda: |-
+            auto t = [](esphome::text_sensor::TextSensor *s, const char *v) { s->publish_state(v); };
+            auto n = [](esphome::sensor::Sensor *s, float v) { s->publish_state(v); };
+            t(id(bx_ha_m_state), "playing");
+            t(id(bx_ha_m_title), "キエンセラ");
+            t(id(bx_ha_m_artist), "小野リサ");
+            t(id(bx_ha_m_album), "Romance Latino vol.3");
+            t(id(bx_ha_m_shuffle), "false");
+            t(id(bx_ha_m_repeat), "all");
+            t(id(bx_ha_m_cover), "demo");
+            t(id(bx_ha_output), "客廳+書房");
+            n(id(bx_ha_m_dur), 245);
+            n(id(bx_ha_m_pos), 83);
+            n(id(bx_ha_m_ts), (float) id(ha_time).now().timestamp);
+            n(id(bx_ha_m_vol), 0.31);
+            t(id(bx_ha_weather), "cloudy");
+            n(id(bx_ha_tout), 18);
+            n(id(bx_ha_tin), 25.1);
+            n(id(bx_ha_hin), 58);
+            t(id(bx_ha_piano), "on");
+            id(bx_piano_since) = id(ha_time).now().timestamp - 85 * 60;
+            t(id(bx_ha_strip), "on");
+            n(id(bx_ha_br), 80);
+            n(id(bx_ha_ct), 3000);
+        - script.execute: bx_refresh_piano
+        - lambda: |-
+            const char *e = getenv("PREVIEW_PAGE");
+            int p = e ? atoi(e) : 0;
+            if (p == 11) { id(bx_nav)->execute(0); id(bx_voice_button)->execute(); }
+            else id(bx_nav)->execute(p);
