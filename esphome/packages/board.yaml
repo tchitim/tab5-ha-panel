@@ -4,6 +4,7 @@
 
 esp32:
   variant: esp32p4
+  engineering_sample: true     # Tab5 的 P4 是 v1.x（量產 rev3 之前），不設會在 bootloader 就 Illegal instruction
   flash_size: 16MB
   cpu_frequency: 360MHz        # 400MHz 在 ESPHome 標示為實驗性
   framework:
