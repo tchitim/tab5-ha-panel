@@ -26,13 +26,13 @@ substitutions:
   e_net_down_24h: sensor.wang_lu_24_xiao_shi_xia_zai_liang
   e_net_up_24h: sensor.wang_lu_24_xiao_shi_shang_chuan_liang
 
-  # 室內溫濕度（請改成你的感測器）
-  e_living_temp: sensor.living_room_temperature
-  e_living_hum: sensor.living_room_humidity
-  e_master_temp: sensor.main_bedroom_temperature
-  e_master_hum: sensor.main_bedroom_humidity
-  e_kid_temp: sensor.ben_bedroom_temperature
-  e_kid_hum: sensor.ben_bedroom_humidity
+  # 室內溫濕度
+  e_living_temp: sensor.living_room_panel_temperature
+  e_living_hum: sensor.living_room_panel_humidity
+  e_master_temp: sensor.main_bedroom_temp_temperature_temperature
+  e_master_hum: sensor.main_bedroom_temp_temperature_humidity
+  e_kid_temp: sensor.ben_bedroom_temp_temperature
+  e_kid_hum: sensor.ben_bedroom_temp_humidity
 
   # 首頁快速情境（場景或腳本都可以）
   e_scene_movie: scene.movie
