@@ -10,7 +10,7 @@
 substitutions:
   name: tab5-panel
   friendly_name: Tab5 面板
-  display_variant: st7123        # st7123 / st7121 / ili9881c
+  display_variant: st7121        # st7123 / st7121 / ili9881c
   display_id: tab5_display
   lvgl_rotation: "270"           # 橫向；畫面上下顛倒就改成 90
 
