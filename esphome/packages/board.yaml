@@ -50,6 +50,13 @@ api:
 ota:
   - platform: esphome
     password: !secret tab5_ota_password
+    # 更新時把畫面和喚醒詞停掉，CPU 與 Wi-Fi（C6 經 SDIO）專心收韌體，比較不會傳到一半逾時
+    on_begin:
+      - lvgl.pause:
+      - micro_wake_word.stop:
+    on_error:
+      - lvgl.resume:
+      - micro_wake_word.start:
 
 safe_mode:
   num_attempts: 10
