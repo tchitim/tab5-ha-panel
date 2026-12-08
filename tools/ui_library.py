@@ -26,7 +26,9 @@ for i, (_, kind) in enumerate(TABS):
     attribute: {kind}
     internal: true
     on_value:
-      - lambda: 'tab5::lib_data[{i}] = x;'
+      - lambda: |-
+          tab5::lib_data[{i}] = x;
+          ESP_LOGI("library", "{kind}: %u bytes", (unsigned) x.size());
       - script.execute: lib_render
 """
 
@@ -72,6 +74,7 @@ head += f"""          lv_obj_t *btn[12] = {ids('b')};
             lv_obj_set_x(cov[i], round ? {(TILE_W - COVER_H) // 2} : 0);
             lv_obj_set_style_radius(cov[i], round ? {COVER_H // 2} : 18, 0);
           }}
+          ESP_LOGI("library", "render tab %d: %d items", tab, (int) items.size());
           if (items.empty()) lv_obj_remove_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
 

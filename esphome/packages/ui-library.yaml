@@ -8,7 +8,9 @@ text_sensor:
     attribute: radio
     internal: true
     on_value:
-      - lambda: 'tab5::lib_data[0] = x;'
+      - lambda: |-
+          tab5::lib_data[0] = x;
+          ESP_LOGI("library", "radio: %u bytes", (unsigned) x.size());
       - script.execute: lib_render
   - platform: homeassistant
     id: ha_lib_album
@@ -16,7 +18,9 @@ text_sensor:
     attribute: album
     internal: true
     on_value:
-      - lambda: 'tab5::lib_data[1] = x;'
+      - lambda: |-
+          tab5::lib_data[1] = x;
+          ESP_LOGI("library", "album: %u bytes", (unsigned) x.size());
       - script.execute: lib_render
   - platform: homeassistant
     id: ha_lib_artist
@@ -24,7 +28,9 @@ text_sensor:
     attribute: artist
     internal: true
     on_value:
-      - lambda: 'tab5::lib_data[2] = x;'
+      - lambda: |-
+          tab5::lib_data[2] = x;
+          ESP_LOGI("library", "artist: %u bytes", (unsigned) x.size());
       - script.execute: lib_render
   - platform: homeassistant
     id: ha_lib_playlist
@@ -32,7 +38,9 @@ text_sensor:
     attribute: playlist
     internal: true
     on_value:
-      - lambda: 'tab5::lib_data[3] = x;'
+      - lambda: |-
+          tab5::lib_data[3] = x;
+          ESP_LOGI("library", "playlist: %u bytes", (unsigned) x.size());
       - script.execute: lib_render
 
 script:
@@ -74,6 +82,7 @@ script:
             lv_obj_set_x(cov[i], round ? 10 : 0);
             lv_obj_set_style_radius(cov[i], round ? 75 : 18, 0);
           }
+          ESP_LOGI("library", "render tab %d: %d items", tab, (int) items.size());
           if (items.empty()) lv_obj_remove_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
 
