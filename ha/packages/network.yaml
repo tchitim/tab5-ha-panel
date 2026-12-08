@@ -20,21 +20,19 @@ rest:
         unit_of_measurement: "Mbit/s"
         device_class: data_rate
         state_class: measurement
-        suggested_display_precision: 1
         icon: mdi:download-network
         value_template: >-
           {% set rows = value_json.data.result | selectattr('metric.dir', 'eq', 'in') | list %}
-          {{ (rows[0].value[1] | float(0) / 1000000) | round(2) if rows else none }}
+          {{ (rows[0].value[1] | float(0) / 1000000) | round(1) if rows else none }}
       - name: "網路上傳速率"
         unique_id: rb5009_wan_upload_rate
         unit_of_measurement: "Mbit/s"
         device_class: data_rate
         state_class: measurement
-        suggested_display_precision: 1
         icon: mdi:upload-network
         value_template: >-
           {% set rows = value_json.data.result | selectattr('metric.dir', 'eq', 'out') | list %}
-          {{ (rows[0].value[1] | float(0) / 1000000) | round(2) if rows else none }}
+          {{ (rows[0].value[1] | float(0) / 1000000) | round(1) if rows else none }}
 
   # 過去 24 小時用量，每 5 分鐘
   - resource: http://192.168.88.3:9092/api/v1/query
@@ -51,18 +49,16 @@ rest:
         unit_of_measurement: "GB"
         device_class: data_size
         state_class: measurement
-        suggested_display_precision: 1
         icon: mdi:download
         value_template: >-
           {% set rows = value_json.data.result | selectattr('metric.dir', 'eq', 'in') | list %}
-          {{ (rows[0].value[1] | float(0) / 1000000000) | round(2) if rows else none }}
+          {{ (rows[0].value[1] | float(0) / 1000000000) | round(1) if rows else none }}
       - name: "網路 24 小時上傳量"
         unique_id: rb5009_wan_upload_24h
         unit_of_measurement: "GB"
         device_class: data_size
         state_class: measurement
-        suggested_display_precision: 1
         icon: mdi:upload
         value_template: >-
           {% set rows = value_json.data.result | selectattr('metric.dir', 'eq', 'out') | list %}
-          {{ (rows[0].value[1] | float(0) / 1000000000) | round(2) if rows else none }}
+          {{ (rows[0].value[1] | float(0) / 1000000000) | round(1) if rows else none }}
