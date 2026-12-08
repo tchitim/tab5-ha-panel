@@ -34,6 +34,7 @@ packages:
   ui_base: !include packages/ui-base.yaml
   ui_home: !include packages/ui-home.yaml
   ui_music: !include packages/ui-music.yaml
+  ui_library: !include packages/ui-library.yaml
   ui_rooms: !include packages/ui-rooms.yaml
   ui_system: !include packages/ui-system.yaml
   ui_standby: !include packages/ui-standby.yaml

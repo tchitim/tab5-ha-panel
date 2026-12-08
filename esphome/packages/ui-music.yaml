@@ -6,6 +6,34 @@ lvgl:
       scrollable: false
       widgets:
         - label: { text: "音樂", text_font: f28, x: 128, y: 26 }
+        # 播放中 / 音樂庫
+        - obj:
+            x: 212
+            y: 18
+            width: 236
+            height: 52
+            radius: 26
+            pad_all: 4
+            bg_color: ${c_card}
+            scrollable: false
+            widgets:
+              - button:
+                  x: 0
+                  y: 0
+                  width: 112
+                  height: 44
+                  radius: 22
+                  bg_color: ${c_text}
+                  widgets: [ label: { text: "播放中", align: CENTER, text_color: "${c_bg}" } ]
+              - button:
+                  x: 116
+                  y: 0
+                  width: 112
+                  height: 44
+                  radius: 22
+                  bg_opa: TRANSP
+                  on_click: [ script.execute: { id: nav, page: 4 } ]
+                  widgets: [ label: { text: "音樂庫", align: CENTER, text_color: "${c_text2}" } ]
 
         # 封面 456×456
         - obj:

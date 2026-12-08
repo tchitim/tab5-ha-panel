@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cmath>
 #include <vector>
+#include <cctype>
 
 namespace tab5 {
 
@@ -71,6 +72,20 @@ inline std::vector<std::string> split(const std::string &s, char sep) {
     if (p == std::string::npos) break;
     start = p + 1;
   }
+  return out;
+}
+
+// 音樂庫：各類的「名稱|副標;…」（0 電台、1 專輯、2 歌手、3 播放清單）與目前分頁
+inline std::string lib_data[4];
+inline int lib_tab = 0;
+
+// 字串的第一個字（UTF-8），拉丁字母轉大寫，給音樂庫磚塊當代表字
+inline std::string first_char(const std::string &s) {
+  if (s.empty()) return "";
+  unsigned char c = s[0];
+  size_t n = c < 0x80 ? 1 : (c >> 5) == 6 ? 2 : (c >> 4) == 14 ? 3 : 4;
+  std::string out = s.substr(0, n);
+  if (n == 1) out[0] = toupper(c);
   return out;
 }
 

@@ -1,4 +1,5 @@
-# Tab5 面板在 HA 端需要的東西：音樂狀態感測器、音樂控制腳本、五天天氣預報。
+# Tab5 面板在 HA 端需要的東西：音樂狀態感測器、音樂控制腳本、五天天氣預報、音樂庫。
+# 音樂庫的播放用 music_voice.yaml 的 script.play_music（群組、播放位置都沿用它）。
 # 安裝：複製到 /opt/hass/config/packages/tab5.yaml，重新啟動 HA。
 #
 # 播放器對應沿用 radio_box.yaml：主要播放器依 input_select.radio_output 決定。
@@ -87,6 +88,103 @@ template:
             {% endfor %}
             {{ ns.out | join(';') }}
 
+
+  # ── 音樂庫：Music Assistant 的最愛（電台 / 專輯 / 歌手 / 播放清單，各 12 個） ──
+  # 某一類沒有最愛時，改拿資料庫裡的前 12 個。面板上的「重新整理」會送 esphome.tab5_library_refresh。
+  - trigger:
+      - trigger: time_pattern
+        minutes: /10
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: esphome.tab5_library_refresh
+      - trigger: event
+        event_type: event_template_reloaded
+    action:
+      - variables:
+          ma_entry: >
+            {% set e = integration_entities('music_assistant') | select('match', 'media_player\\.') | first | default('') %}
+            {{ config_entry_id(e) if e else '' }}
+          r_radio: {}
+          r_album: {}
+          r_artist: {}
+          r_playlist: {}
+      - condition: template
+        value_template: "{{ ma_entry != '' }}"
+      - action: music_assistant.get_library
+        data: { config_entry_id: "{{ ma_entry }}", media_type: radio, favorite: true, limit: 12 }
+        response_variable: r_radio
+        continue_on_error: true
+      - if: "{{ (r_radio.get('items') or []) | count == 0 }}"
+        then:
+          - action: music_assistant.get_library
+            data: { config_entry_id: "{{ ma_entry }}", media_type: radio, limit: 12 }
+            response_variable: r_radio
+            continue_on_error: true
+      - action: music_assistant.get_library
+        data: { config_entry_id: "{{ ma_entry }}", media_type: album, favorite: true, limit: 12 }
+        response_variable: r_album
+        continue_on_error: true
+      - if: "{{ (r_album.get('items') or []) | count == 0 }}"
+        then:
+          - action: music_assistant.get_library
+            data: { config_entry_id: "{{ ma_entry }}", media_type: album, limit: 12 }
+            response_variable: r_album
+            continue_on_error: true
+      - action: music_assistant.get_library
+        data: { config_entry_id: "{{ ma_entry }}", media_type: artist, favorite: true, limit: 12 }
+        response_variable: r_artist
+        continue_on_error: true
+      - if: "{{ (r_artist.get('items') or []) | count == 0 }}"
+        then:
+          - action: music_assistant.get_library
+            data: { config_entry_id: "{{ ma_entry }}", media_type: artist, limit: 12 }
+            response_variable: r_artist
+            continue_on_error: true
+      - action: music_assistant.get_library
+        data: { config_entry_id: "{{ ma_entry }}", media_type: playlist, favorite: true, limit: 12 }
+        response_variable: r_playlist
+        continue_on_error: true
+      - if: "{{ (r_playlist.get('items') or []) | count == 0 }}"
+        then:
+          - action: music_assistant.get_library
+            data: { config_entry_id: "{{ ma_entry }}", media_type: playlist, limit: 12 }
+            response_variable: r_playlist
+            continue_on_error: true
+      - variables:
+          # 每類整理成 {'t': '名稱|副標;…', 'u': [uri, …]}
+          lib: >
+            {% set src = {'radio': r_radio, 'album': r_album, 'artist': r_artist, 'playlist': r_playlist} %}
+            {% set ns = namespace(out={}) %}
+            {% for k, r in src.items() %}
+              {% set it_ns = namespace(t=[], u=[]) %}
+              {% for it in ((r.get('items') if r is mapping else none) or [])[:12] %}
+                {% set name = (it.name | default('') | string | replace('|', ' ') | replace(';', ' '))[:40] %}
+                {% set sub = '' %}
+                {% if k == 'album' and it.artists is defined and it.artists %}
+                  {% set sub = (it.artists[0].name | default('') | string | replace('|', ' ') | replace(';', ' '))[:30] %}
+                {% endif %}
+                {% set it_ns.t = it_ns.t + [name ~ '|' ~ sub] %}
+                {% set it_ns.u = it_ns.u + [it.uri | default('')] %}
+              {% endfor %}
+              {% set ns.out = dict(ns.out, **{k: {'t': it_ns.t | join(';'), 'u': it_ns.u}}) %}
+            {% endfor %}
+            {{ ns.out }}
+    sensor:
+      - name: "Tab5 Library"
+        unique_id: tab5_library
+        icon: mdi:music-box-multiple
+        state: "{{ lib.values() | map(attribute='u') | map('count') | sum }}"
+        attributes:
+          radio: "{{ lib.radio.t }}"
+          album: "{{ lib.album.t }}"
+          artist: "{{ lib.artist.t }}"
+          playlist: "{{ lib.playlist.t }}"
+          radio_uri: "{{ lib.radio.u }}"
+          album_uri: "{{ lib.album.u }}"
+          artist_uri: "{{ lib.artist.u }}"
+          playlist_uri: "{{ lib.playlist.u }}"
+
 script:
   # 面板的播放控制：cmd = toggle / prev / next / volume / shuffle / repeat，value 是音量 0–100
   tab5_music:
@@ -146,3 +244,28 @@ script:
                   repeat: >
                     {% set r = state_attr(main, 'repeat') | default('off') %}
                     {{ {'off': 'all', 'all': 'one', 'one': 'off'}.get(r, 'all') }}
+
+  # 音樂庫點一下：用目前的播放位置播放（沿用 script.play_music 的群組邏輯）
+  tab5_play:
+    alias: "Tab5 播放音樂庫項目"
+    mode: queued
+    max: 5
+    fields:
+      kind:
+        description: "radio、album、artist、playlist"
+        example: album
+      idx:
+        description: "sensor.tab5_library 裡的第幾個（從 0 開始）"
+        example: 0
+    sequence:
+      - variables:
+          uris: "{{ state_attr('sensor.tab5_library', kind ~ '_uri') or [] }}"
+          i: "{{ idx | int(-1) }}"
+          uri: "{{ uris[i] if 0 <= i < (uris | count) else '' }}"
+      - condition: template
+        value_template: "{{ uri != '' }}"
+      - action: script.play_music
+        data:
+          media_type: "{{ kind }}"
+          media_id: "{{ uri }}"
+          radio_mode: "{{ kind == 'artist' }}"

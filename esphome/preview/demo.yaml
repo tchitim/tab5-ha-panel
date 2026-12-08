@@ -1,4 +1,4 @@
-# 預覽用假資料。PREVIEW_PAGE 環境變數決定開機後顯示哪一頁（0 首頁、1 音樂、2 房間、3 系統、9 待機、
+# 預覽用假資料。PREVIEW_PAGE 環境變數決定開機後顯示哪一頁（0 首頁、1 音樂、2 房間、3 系統、4 音樂庫、9 待機、
 # 10 播放到、11 語音、12 停電）。
 esphome:
   on_boot:
@@ -9,6 +9,10 @@ esphome:
             auto t = [](esphome::text_sensor::TextSensor *s, const char *v) { s->publish_state(v); };
             auto n = [](esphome::sensor::Sensor *s, float v) { s->publish_state(v); };
             t(id(ha_m_state), "playing");
+            t(id(ha_lib_radio), "Radio Paradise|;ICRT|;中廣音樂網|;Smooth Jazz|;古典97.7|;寧靜鋼琴|;Easy Listening|");
+            t(id(ha_lib_album), "Romance Latino vol.3|小野リサ;Bossa Carioca|小野リサ;Kind of Blue|Miles Davis;FOR YOU|山下達郎;Waltz for Debby|Bill Evans;非你不可|陳勢安;Getz/Gilberto|Stan Getz;Plastic Love|竹内まりや");
+            t(id(ha_lib_artist), "小野リサ|;島谷ひとみ|;Norah Jones|;山下達郎|;陳綺貞|;Bill Evans|");
+            t(id(ha_lib_playlist), "");
             t(id(ha_m_title), "キエンセラ");
             t(id(ha_m_artist), "小野リサ");
             t(id(ha_music_album), "Romance Latino vol.3");
@@ -41,6 +45,7 @@ esphome:
             n(id(ha_kid_temp), 24.2);    n(id(ha_kid_hum), 72);
             lv_label_set_text(id(sy_wifi), "-58 dBm");
         - lambda: |-
+            if (const char *tb = getenv("PREVIEW_TAB")) tab5::lib_tab = atoi(tb);
             const char *e = getenv("PREVIEW_PAGE");
             int p = e ? atoi(e) : 0;
             if (p <= 9) id(nav)->execute(p);

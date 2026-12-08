@@ -9,7 +9,7 @@ import pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent / "esphome"
 chars = set(chr(c) for c in range(0x20, 0x7F))
 for f in root.rglob("*.yaml"):
-    if f.parent.name == "fonts":
+    if f.parent.name in ("fonts", "preview"):           # 預覽假資料不算介面字
         continue
     for line in f.read_text(encoding="utf-8").splitlines():
         line = re.sub(r"(^|\s)#.*$", "", line)          # 去掉註解

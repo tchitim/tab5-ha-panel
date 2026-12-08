@@ -39,7 +39,7 @@ M5Stack Tab5（ESP32-P4，5 吋 1280×720）上的 Home Assistant 面板，用 E
 ### Home Assistant 端
 
 把 `ha/packages/tab5.yaml` 和 `ha/packages/network.yaml` 複製到 HA 的 `config/packages/`，重新啟動。
-會多出 `sensor.tab5_music`、`sensor.tab5_forecast`、`script.tab5_music` 和四個網路流量感測器。
+會多出 `sensor.tab5_music`、`sensor.tab5_forecast`、`sensor.tab5_library`、`script.tab5_music`、`script.tab5_play` 和四個網路流量感測器。音樂庫的播放會呼叫 `script.play_music`（music_voice.yaml）。
 
 `tab5.yaml` 預設天氣實體是 `weather.forecast_home`，播放器沿用 `radio_box.yaml` 的三台；不同的話改檔案裡的名稱。
 
@@ -69,7 +69,7 @@ esphome compile preview.yaml
 PREVIEW_PAGE=0 .esphome/build/tab5-preview/.pioenvs/tab5-preview/program
 ```
 
-`PREVIEW_PAGE`：0 首頁、1 音樂、2 房間、3 系統、9 待機、10 播放到、11 語音、12 停電。
+`PREVIEW_PAGE`：0 首頁、1 音樂、2 房間、3 系統、4 音樂庫（`PREVIEW_TAB` 0–3 選分頁）、9 待機、10 播放到、11 語音、12 停電。
 
 ### S3-BOX-3
 

@@ -5,7 +5,7 @@
 globals:
   - id: cur_page
     type: int
-    initial_value: "0"          # 0 首頁、1 音樂、2 房間、3 系統、9 待機
+    initial_value: "0"          # 0 首頁、1 音樂、2 房間、3 系統、4 音樂庫、9 待機
   - id: auto_standby
     type: bool
     restore_value: true
@@ -530,7 +530,7 @@ script:
           lv_obj_t *ico[4] = {id(nav_home_i), id(nav_music_i), id(nav_rooms_i), id(nav_system_i)};
           lv_obj_t *txt[4] = {id(nav_home_t), id(nav_music_t), id(nav_rooms_t), id(nav_system_t)};
           for (int i = 0; i < 4; i++) {
-            bool on = (i == page);
+            bool on = (i == page) || (i == 1 && page == 4);
             lv_obj_set_style_bg_color(btn[i], lv_color_hex(${c_accent_soft}), 0);
             lv_obj_set_style_bg_opa(btn[i], on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
             lv_color_t c = lv_color_hex(on ? ${c_accent} : ${c_text2});
@@ -543,7 +543,7 @@ script:
           show(id(sb_ups), !standby);
           show(id(sb_wifi), !standby);
           show(id(sb_time), !standby && page != 0);
-          show(id(sb_mini), (page == 2 || page == 3) && id(music_active));
+          show(id(sb_mini), (page == 2 || page == 3 || page == 4) && id(music_active));
       - if:
           condition: { lambda: 'return page == 0;' }
           then: [ lvgl.page.show: { id: pg_home, animation: NONE } ]
@@ -556,6 +556,9 @@ script:
       - if:
           condition: { lambda: 'return page == 3;' }
           then: [ lvgl.page.show: { id: pg_system, animation: NONE } ]
+      - if:
+          condition: { lambda: 'return page == 4;' }
+          then: [ lvgl.page.show: { id: pg_library, animation: NONE } ]
       - if:
           condition: { lambda: 'return page == 9;' }
           then: [ lvgl.page.show: { id: pg_standby, animation: NONE } ]
