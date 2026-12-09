@@ -13,6 +13,9 @@ esphome:
             t(id(ha_lib_album), "Romance Latino vol.3|小野リサ;Bossa Carioca|小野リサ;Kind of Blue|Miles Davis;FOR YOU|山下達郎;Waltz for Debby|Bill Evans;非你不可|陳勢安;Getz/Gilberto|Stan Getz;Plastic Love|竹内まりや");
             t(id(ha_lib_artist), "小野リサ|;島谷ひとみ|;Norah Jones|;山下達郎|;陳綺貞|;Bill Evans|");
             t(id(ha_lib_playlist), "");
+            tab5::lib_artist = "小野リサ";
+            t(id(ha_art_albums), "Romance Latino vol.1|2006;Bossa Carioca|1998;Dream|1999;Pretty World|2000;Boas Festas|2002;Soul & Bossa|2019");
+            t(id(ha_art_tracks), "キエンセラ|Romance Latino vol.1;Fly Me to the Moon|Dream;Moon River|Pretty World;Corcovado|Bossa Carioca;Besame Mucho|Romance Latino vol.1;Felicidade|Bossa Carioca;Garota de Ipanema|Dream;Quizas Quizas Quizas|Romance Latino vol.1");
             t(id(ha_m_title), "キエンセラ");
             t(id(ha_m_artist), "小野リサ");
             t(id(ha_music_album), "Romance Latino vol.3");

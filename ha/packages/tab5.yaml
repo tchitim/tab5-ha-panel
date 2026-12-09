@@ -185,6 +185,73 @@ template:
           artist_uri: "{{ lib.artist.u }}"
           playlist_uri: "{{ lib.playlist.u }}"
 
+
+  # ── 音樂庫・歌手頁：面板點歌手時送 esphome.tab5_artist（idx = 歌手清單第幾個），這裡搜尋他的專輯和歌曲 ──
+  - trigger:
+      - trigger: event
+        event_type: esphome.tab5_artist
+    action:
+      - variables:
+          ma_entry: >
+            {% set e = integration_entities('music_assistant') | select('match', 'media_player\\.') | first | default('') %}
+            {{ config_entry_id(e) if e else '' }}
+          i: "{{ trigger.event.data.idx | int(-1) }}"
+          names: "{{ (state_attr('sensor.tab5_library', 'artist') or '').split(';') }}"
+          artist_name: "{{ names[i].split('|')[0] if 0 <= i < (names | count) else '' }}"
+          artist_uris: "{{ state_attr('sensor.tab5_library', 'artist_uri') or [] }}"
+          artist_uri: "{{ artist_uris[i] if 0 <= i < (artist_uris | count) else '' }}"
+          r_alb: {}
+          r_trk: {}
+      - condition: template
+        value_template: "{{ ma_entry != '' and artist_name != '' }}"
+      - action: music_assistant.search
+        data: { config_entry_id: "{{ ma_entry }}", name: "{{ artist_name }}", media_type: [album], limit: 30 }
+        response_variable: r_alb
+        continue_on_error: true
+      - action: music_assistant.search
+        data: { config_entry_id: "{{ ma_entry }}", name: "{{ artist_name }}", media_type: [track], limit: 30 }
+        response_variable: r_trk
+        continue_on_error: true
+      - variables:
+          # 只留這位歌手的（搜尋會帶到名字相近的別人）；一個都對不上就全部留著
+          det: >
+            {% set an = artist_name | lower %}
+            {% set ns = namespace(out={}) %}
+            {% for k, key in [('album', 'albums'), ('track', 'tracks')] %}
+              {% set all = ((r_alb if k == 'album' else r_trk).get(key) if (r_alb if k == 'album' else r_trk) is mapping else none) or [] %}
+              {% set mine = namespace(l=[]) %}
+              {% for it in all %}
+                {% set who = (it.artists | default([])) | map(attribute='name') | map('lower') | list %}
+                {% if an in who %}{% set mine.l = mine.l + [it] %}{% endif %}
+              {% endfor %}
+              {% set use = (mine.l if mine.l else all)[:12] %}
+              {% set it_ns = namespace(t=[], u=[]) %}
+              {% for it in use %}
+                {% set name = (it.name | default('') | string | replace('|', ' ') | replace(';', ' '))[:40] %}
+                {% if k == 'album' %}
+                  {% set sub = (it.year | default('') | string) if it.year is defined and it.year else '' %}
+                {% else %}
+                  {% set sub = ((it.album.name if it.album is defined and it.album and it.album.name is defined else '') | string | replace('|', ' ') | replace(';', ' '))[:30] %}
+                {% endif %}
+                {% set it_ns.t = it_ns.t + [name ~ '|' ~ sub] %}
+                {% set it_ns.u = it_ns.u + [it.uri | default('')] %}
+              {% endfor %}
+              {% set ns.out = dict(ns.out, **{k: {'t': it_ns.t | join(';'), 'u': it_ns.u}}) %}
+            {% endfor %}
+            {{ ns.out }}
+    sensor:
+      - name: "Tab5 Artist"
+        unique_id: tab5_artist
+        icon: mdi:account-music
+        state: "{{ artist_name }}"
+        attributes:
+          albums: "{{ det.album.t }}"
+          tracks: "{{ det.track.t }}"
+          album_uri: "{{ det.album.u }}"
+          track_uri: "{{ det.track.u }}"
+          artist_uri: "{{ [artist_uri] }}"
+          ts: "{{ now().timestamp() | round(1) }}"
+
 script:
   # 面板的播放控制：cmd = toggle / prev / next / volume / shuffle / repeat，value 是音量 0–100
   tab5_music:
@@ -252,20 +319,30 @@ script:
     max: 5
     fields:
       kind:
-        description: "radio、album、artist、playlist"
+        description: "radio、album、artist、playlist；歌手頁：artist_album、artist_track、artist_all"
         example: album
       idx:
-        description: "sensor.tab5_library 裡的第幾個（從 0 開始）"
+        description: "清單裡的第幾個（從 0 開始；artist_all 用 0）"
         example: 0
     sequence:
       - variables:
-          uris: "{{ state_attr('sensor.tab5_library', kind ~ '_uri') or [] }}"
+          src:
+            radio: [sensor.tab5_library, radio_uri, radio]
+            album: [sensor.tab5_library, album_uri, album]
+            artist: [sensor.tab5_library, artist_uri, artist]
+            playlist: [sensor.tab5_library, playlist_uri, playlist]
+            artist_album: [sensor.tab5_artist, album_uri, album]
+            artist_track: [sensor.tab5_artist, track_uri, track]
+            artist_all: [sensor.tab5_artist, artist_uri, artist]
+          m: "{{ src.get(kind, ['', '', '']) }}"
+          uris: "{{ state_attr(m[0], m[1]) or [] if m[0] else [] }}"
           i: "{{ idx | int(-1) }}"
           uri: "{{ uris[i] if 0 <= i < (uris | count) else '' }}"
       - condition: template
         value_template: "{{ uri != '' }}"
       - action: script.play_music
         data:
-          media_type: "{{ kind }}"
+          media_type: "{{ m[2] }}"
           media_id: "{{ uri }}"
-          radio_mode: "{{ kind == 'artist' }}"
+          # 單首歌播完接著放相似的歌
+          radio_mode: "{{ kind == 'artist_track' }}"

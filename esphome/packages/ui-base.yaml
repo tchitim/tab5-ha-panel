@@ -61,8 +61,9 @@ lvgl:
       shadow_width: 0
       pad_all: 0
       text_color: ${c_text}
-      pressed:
-        bg_color: ${c_line}
+      pressed:                      # 按下立刻變色（透明按鈕也會亮起來），不用等 HA 回應
+        bg_color: ${c_accent_soft}
+        bg_opa: COVER
     obj:
       border_width: 0
       scrollbar_mode: "OFF"

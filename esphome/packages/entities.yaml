@@ -7,6 +7,7 @@ substitutions:
   e_music: sensor.tab5_music
   e_output: input_select.radio_output
   e_library: sensor.tab5_library        # 音樂庫（電台 / 專輯 / 歌手 / 播放清單）
+  e_artist: sensor.tab5_artist          # 音樂庫・歌手頁（專輯、歌曲）
 
   # 天氣（ha/packages/tab5.yaml 的五天預報；即時天氣用你的 weather 實體）
   e_weather: weather.forecast_home

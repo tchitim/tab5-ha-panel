@@ -352,6 +352,17 @@ script:
       cmd: string
       value: int
     then:
+      # 播放 / 暫停：先把圖示換掉（樂觀更新），HA 回來的狀態會再校正
+      - if:
+          condition: { lambda: 'return cmd == "toggle" && id(music_active);' }
+          then:
+            - lambda: |-
+                bool now_playing = id(m_state) != "playing";
+                id(m_state) = now_playing ? "playing" : "paused";
+                const char *icon = now_playing ? "\U000F03E4" : "\U000F040A";
+                lv_label_set_text(id(mu_play_i), icon);
+                lv_label_set_text(id(hm_np_pi), icon);
+                lv_label_set_text(id(sb_mini_pi), icon);
       - homeassistant.action:
           action: script.tab5_music
           data:

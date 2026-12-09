@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""產生 esphome/packages/ui-library.yaml：音樂庫頁（電台 / 專輯 / 歌手 / 播放清單，每類 12 個）。
+"""產生 esphome/packages/ui-library.yaml：音樂庫頁（電台 / 專輯 / 歌手 / 播放清單，每類 12 個；點歌手進歌手頁）。
 
 12 格磚塊的 YAML 幾乎一樣，用這支程式產生比較不會打錯。改版面就改這裡再執行：
   python3 tools/ui_library.py
@@ -32,17 +32,46 @@ for i, (_, kind) in enumerate(TABS):
       - script.execute: lib_render
 """
 
+for slot, attr in ((4, "albums"), (5, "tracks")):
+    head += f"""  - platform: homeassistant
+    id: ha_art_{attr}
+    entity_id: ${{e_artist}}
+    attribute: {attr}
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_data[{slot}] = x;'
+      - script.execute: lib_render
+"""
+head += """  - platform: homeassistant          # 每次搜尋完都會變，用來結束「載入中」
+    id: ha_art_ts
+    entity_id: ${e_artist}
+    attribute: ts
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_loading = false;'
+      - script.execute: lib_render
+"""
+
 head += """
 script:
   - id: lib_render
     then:
       - lambda: |-
-          static const char *KIND[4] = {"電台", "專輯", "歌手", "播放清單"};
+          static const char *KIND[6] = {"電台", "專輯", "歌手", "播放清單", "專輯", "歌曲"};
           static const uint32_t COLORS[8] = {0x8A5A33, 0x2F6E6A, 0x7A3E2B, 0x5E4A8A, 0x3B5BA5, 0x2C4A6E, 0x8A3E5C, 0x4E6B4A};
           int tab = tab5::lib_tab;
-          lv_obj_t *pill[4] = {id(lb_t0), id(lb_t1), id(lb_t2), id(lb_t3)};
-          lv_obj_t *pill_t[4] = {id(lb_t0_t), id(lb_t1_t), id(lb_t2_t), id(lb_t3_t)};
-          for (int i = 0; i < 4; i++) {
+          bool detail = tab >= 4;                       // 歌手頁
+          if (detail) {
+            lv_obj_add_flag(id(lb_cats), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(lb_det), LV_OBJ_FLAG_HIDDEN);
+            lv_label_set_text(id(lb_art_name), tab5::lib_artist.c_str());
+          } else {
+            lv_obj_remove_flag(id(lb_cats), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(lb_det), LV_OBJ_FLAG_HIDDEN);
+          }
+          lv_obj_t *pill[6] = {id(lb_t0), id(lb_t1), id(lb_t2), id(lb_t3), id(lb_t4), id(lb_t5)};
+          lv_obj_t *pill_t[6] = {id(lb_t0_t), id(lb_t1_t), id(lb_t2_t), id(lb_t3_t), id(lb_t4_t), id(lb_t5_t)};
+          for (int i = 0; i < 6; i++) {
             bool on = i == tab;
             lv_obj_set_style_border_color(pill[i], lv_color_hex(on ? ${c_accent} : ${c_line}), 0);
             lv_obj_set_style_bg_color(pill[i], lv_color_hex(${c_accent_soft}), 0);
@@ -57,8 +86,9 @@ head += f"""          lv_obj_t *btn[12] = {ids('b')};
           lv_obj_t *name[12] = {ids('n')};
           lv_obj_t *sub[12] = {ids('s')};
           std::vector<std::string> items;
-          for (auto &it : tab5::split(tab5::lib_data[tab], ';'))
-            if (!it.empty()) items.push_back(it);
+          if (!(detail && tab5::lib_loading))
+            for (auto &it : tab5::split(tab5::lib_data[tab], ';'))
+              if (!it.empty()) items.push_back(it);
           for (int i = 0; i < 12; i++) {{
             if (i >= (int) items.size()) {{ lv_obj_add_flag(btn[i], LV_OBJ_FLAG_HIDDEN); continue; }}
             lv_obj_remove_flag(btn[i], LV_OBJ_FLAG_HIDDEN);
@@ -75,6 +105,12 @@ head += f"""          lv_obj_t *btn[12] = {ids('b')};
             lv_obj_set_style_radius(cov[i], round ? {COVER_H // 2} : 18, 0);
           }}
           ESP_LOGI("library", "render tab %d: %d items", tab, (int) items.size());
+          if (detail && tab5::lib_loading)
+            lv_label_set_text(id(lb_empty), "載入中…");
+          else if (detail)
+            lv_label_set_text(id(lb_empty), tab == 4 ? "找不到這位歌手的專輯。" : "找不到這位歌手的歌曲。");
+          else
+            lv_label_set_text(id(lb_empty), "這一類還沒有東西。\\n在 Music Assistant 把喜歡的項目加入最愛（星號），幾分鐘後就會出現在這裡。");
           if (items.empty()) lv_obj_remove_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
 
@@ -84,6 +120,22 @@ head += f"""          lv_obj_t *btn[12] = {ids('b')};
     then:
       - lambda: 'tab5::lib_tab = tab;'
       - script.execute: lib_render
+
+  # 點歌手：切到歌手頁（專輯），請 HA 搜尋他的專輯和歌曲
+  - id: lib_open_artist
+    parameters:
+      idx: int
+    then:
+      - lambda: |-
+          auto items = tab5::split(tab5::lib_data[2], ';');
+          tab5::lib_artist = idx < (int) items.size() ? tab5::split(items[idx], '|')[0] : "";
+          tab5::lib_loading = true;
+          tab5::lib_tab = 4;
+      - script.execute: lib_render
+      - homeassistant.event:
+          event: esphome.tab5_artist
+          data:
+            idx: !lambda 'return to_string(idx);'
 
 lvgl:
   pages:
@@ -123,22 +175,64 @@ lvgl:
                   widgets: [ label: {{ text: "音樂庫", align: CENTER, text_color: "${{c_bg}}" }} ]
 
 """
-body = ""
+def pill(i, label, x, w):
+    return f"""              - button:
+                  id: lb_t{i}
+                  x: {x}
+                  y: 0
+                  width: {w}
+                  height: 48
+                  radius: 24
+                  border_width: 1
+                  border_color: ${{c_line}}
+                  bg_opa: TRANSP
+                  on_click: [ script.execute: {{ id: lib_tab_set, tab: {i} }} ]
+                  widgets: [ label: {{ id: lb_t{i}_t, text: "{label}", align: CENTER, text_color: "${{c_text2}}" }} ]
+"""
+
+PLAIN = """            x: 128
+            y: 96
+            width: 1060
+            height: 48
+            bg_opa: TRANSP
+            pad_all: 0
+            radius: 0
+            scrollable: false
+"""
+body = "        - obj:                       # 四個分類\n            id: lb_cats\n" + PLAIN + "            widgets:\n"
+x = 0
 for i, (label, kind) in enumerate(TABS):
     w = 100 if len(label) <= 2 else 132
-    x = 128 + sum((100 if len(l) <= 2 else 132) + 12 for l, _ in TABS[:i])
-    body += f"""        - button:
-            id: lb_t{i}
-            x: {x}
-            y: 96
-            width: {w}
-            height: 48
-            radius: 24
-            border_width: 1
-            border_color: ${{c_line}}
-            bg_opa: TRANSP
-            on_click: [ script.execute: {{ id: lib_tab_set, tab: {i} }} ]
-            widgets: [ label: {{ id: lb_t{i}_t, text: "{label}", align: CENTER, text_color: "${{c_text2}}" }} ]
+    body += pill(i, label, x, w)
+    x += w + 12
+body += "        - obj:                       # 歌手頁：返回、名字、專輯 / 歌曲、播放全部\n            id: lb_det\n            hidden: true\n" + PLAIN + """            widgets:
+              - button:
+                  x: 0
+                  y: 0
+                  width: 48
+                  height: 48
+                  radius: 24
+                  bg_color: ${c_card}
+                  on_click: [ script.execute: { id: lib_tab_set, tab: 2 } ]
+                  widgets: [ label: { text: "\\U000F0141", text_font: i24, align: CENTER } ]
+              - label: { id: lb_art_name, text: "", text_font: f24, x: 64, y: 8, width: 300, height: 34, long_mode: DOT }
+"""
+body += pill(4, "專輯", 380, 100) + pill(5, "歌曲", 492, 100)
+body += """              - button:
+                  x: 872
+                  y: 0
+                  width: 176
+                  height: 48
+                  radius: 24
+                  bg_color: ${c_accent}
+                  on_click:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data: { kind: artist_all, idx: "0" }
+                    - script.execute: { id: nav, page: 1 }
+                  widgets:
+                    - label: { text: "\\U000F040A", text_font: i24, x: 18, align: LEFT_MID, text_color: "${c_bg}" }
+                    - label: { text: "播放全部", x: 52, align: LEFT_MID, text_color: "${c_bg}" }
 """
 body += """        - button:
             x: 1200
@@ -172,12 +266,17 @@ for i in range(COLS * ROWS):
             height: {ROW_H - 12}
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {{"radio", "album", "artist", "playlist"}}; return std::string(K[tab5::lib_tab]);'
-                    idx: "{i}"
-              - script.execute: {{ id: nav, page: 1 }}
+              - if:
+                  condition: {{ lambda: 'return tab5::lib_tab == 2;' }}
+                  then:
+                    - script.execute: {{ id: lib_open_artist, idx: {i} }}
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {{"radio", "album", "artist", "playlist", "artist_album", "artist_track"}}; return std::string(K[tab5::lib_tab]);'
+                          idx: "{i}"
+                    - script.execute: {{ id: nav, page: 1 }}
             widgets:
               - obj:
                   id: lb_c{i}

@@ -75,9 +75,11 @@ inline std::vector<std::string> split(const std::string &s, char sep) {
   return out;
 }
 
-// 音樂庫：各類的「名稱|副標;…」（0 電台、1 專輯、2 歌手、3 播放清單）與目前分頁
-inline std::string lib_data[4];
+// 音樂庫：各類的「名稱|副標;…」（0 電台、1 專輯、2 歌手、3 播放清單、4 歌手的專輯、5 歌手的歌曲）
+inline std::string lib_data[6];
 inline int lib_tab = 0;
+inline std::string lib_artist;        // 歌手頁的歌手名字
+inline bool lib_loading = false;      // 歌手頁等 HA 搜尋中
 
 // 字串的第一個字（UTF-8），拉丁字母轉大寫，給音樂庫磚塊當代表字
 inline std::string first_char(const std::string &s) {

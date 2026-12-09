@@ -42,17 +42,50 @@ text_sensor:
           tab5::lib_data[3] = x;
           ESP_LOGI("library", "playlist: %u bytes", (unsigned) x.size());
       - script.execute: lib_render
+  - platform: homeassistant
+    id: ha_art_albums
+    entity_id: ${e_artist}
+    attribute: albums
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_data[4] = x;'
+      - script.execute: lib_render
+  - platform: homeassistant
+    id: ha_art_tracks
+    entity_id: ${e_artist}
+    attribute: tracks
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_data[5] = x;'
+      - script.execute: lib_render
+  - platform: homeassistant          # 每次搜尋完都會變，用來結束「載入中」
+    id: ha_art_ts
+    entity_id: ${e_artist}
+    attribute: ts
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_loading = false;'
+      - script.execute: lib_render
 
 script:
   - id: lib_render
     then:
       - lambda: |-
-          static const char *KIND[4] = {"電台", "專輯", "歌手", "播放清單"};
+          static const char *KIND[6] = {"電台", "專輯", "歌手", "播放清單", "專輯", "歌曲"};
           static const uint32_t COLORS[8] = {0x8A5A33, 0x2F6E6A, 0x7A3E2B, 0x5E4A8A, 0x3B5BA5, 0x2C4A6E, 0x8A3E5C, 0x4E6B4A};
           int tab = tab5::lib_tab;
-          lv_obj_t *pill[4] = {id(lb_t0), id(lb_t1), id(lb_t2), id(lb_t3)};
-          lv_obj_t *pill_t[4] = {id(lb_t0_t), id(lb_t1_t), id(lb_t2_t), id(lb_t3_t)};
-          for (int i = 0; i < 4; i++) {
+          bool detail = tab >= 4;                       // 歌手頁
+          if (detail) {
+            lv_obj_add_flag(id(lb_cats), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(lb_det), LV_OBJ_FLAG_HIDDEN);
+            lv_label_set_text(id(lb_art_name), tab5::lib_artist.c_str());
+          } else {
+            lv_obj_remove_flag(id(lb_cats), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(lb_det), LV_OBJ_FLAG_HIDDEN);
+          }
+          lv_obj_t *pill[6] = {id(lb_t0), id(lb_t1), id(lb_t2), id(lb_t3), id(lb_t4), id(lb_t5)};
+          lv_obj_t *pill_t[6] = {id(lb_t0_t), id(lb_t1_t), id(lb_t2_t), id(lb_t3_t), id(lb_t4_t), id(lb_t5_t)};
+          for (int i = 0; i < 6; i++) {
             bool on = i == tab;
             lv_obj_set_style_border_color(pill[i], lv_color_hex(on ? ${c_accent} : ${c_line}), 0);
             lv_obj_set_style_bg_color(pill[i], lv_color_hex(${c_accent_soft}), 0);
@@ -65,8 +98,9 @@ script:
           lv_obj_t *name[12] = {id(lb_n0), id(lb_n1), id(lb_n2), id(lb_n3), id(lb_n4), id(lb_n5), id(lb_n6), id(lb_n7), id(lb_n8), id(lb_n9), id(lb_n10), id(lb_n11)};
           lv_obj_t *sub[12] = {id(lb_s0), id(lb_s1), id(lb_s2), id(lb_s3), id(lb_s4), id(lb_s5), id(lb_s6), id(lb_s7), id(lb_s8), id(lb_s9), id(lb_s10), id(lb_s11)};
           std::vector<std::string> items;
-          for (auto &it : tab5::split(tab5::lib_data[tab], ';'))
-            if (!it.empty()) items.push_back(it);
+          if (!(detail && tab5::lib_loading))
+            for (auto &it : tab5::split(tab5::lib_data[tab], ';'))
+              if (!it.empty()) items.push_back(it);
           for (int i = 0; i < 12; i++) {
             if (i >= (int) items.size()) { lv_obj_add_flag(btn[i], LV_OBJ_FLAG_HIDDEN); continue; }
             lv_obj_remove_flag(btn[i], LV_OBJ_FLAG_HIDDEN);
@@ -83,6 +117,12 @@ script:
             lv_obj_set_style_radius(cov[i], round ? 75 : 18, 0);
           }
           ESP_LOGI("library", "render tab %d: %d items", tab, (int) items.size());
+          if (detail && tab5::lib_loading)
+            lv_label_set_text(id(lb_empty), "載入中…");
+          else if (detail)
+            lv_label_set_text(id(lb_empty), tab == 4 ? "找不到這位歌手的專輯。" : "找不到這位歌手的歌曲。");
+          else
+            lv_label_set_text(id(lb_empty), "這一類還沒有東西。\n在 Music Assistant 把喜歡的項目加入最愛（星號），幾分鐘後就會出現在這裡。");
           if (items.empty()) lv_obj_remove_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
 
@@ -92,6 +132,22 @@ script:
     then:
       - lambda: 'tab5::lib_tab = tab;'
       - script.execute: lib_render
+
+  # 點歌手：切到歌手頁（專輯），請 HA 搜尋他的專輯和歌曲
+  - id: lib_open_artist
+    parameters:
+      idx: int
+    then:
+      - lambda: |-
+          auto items = tab5::split(tab5::lib_data[2], ';');
+          tab5::lib_artist = idx < (int) items.size() ? tab5::split(items[idx], '|')[0] : "";
+          tab5::lib_loading = true;
+          tab5::lib_tab = 4;
+      - script.execute: lib_render
+      - homeassistant.event:
+          event: esphome.tab5_artist
+          data:
+            idx: !lambda 'return to_string(idx);'
 
 lvgl:
   pages:
@@ -130,54 +186,126 @@ lvgl:
                   bg_color: ${c_text}
                   widgets: [ label: { text: "音樂庫", align: CENTER, text_color: "${c_bg}" } ]
 
-        - button:
-            id: lb_t0
+        - obj:                       # 四個分類
+            id: lb_cats
             x: 128
             y: 96
-            width: 100
+            width: 1060
             height: 48
-            radius: 24
-            border_width: 1
-            border_color: ${c_line}
             bg_opa: TRANSP
-            on_click: [ script.execute: { id: lib_tab_set, tab: 0 } ]
-            widgets: [ label: { id: lb_t0_t, text: "電台", align: CENTER, text_color: "${c_text2}" } ]
-        - button:
-            id: lb_t1
-            x: 240
+            pad_all: 0
+            radius: 0
+            scrollable: false
+            widgets:
+              - button:
+                  id: lb_t0
+                  x: 0
+                  y: 0
+                  width: 100
+                  height: 48
+                  radius: 24
+                  border_width: 1
+                  border_color: ${c_line}
+                  bg_opa: TRANSP
+                  on_click: [ script.execute: { id: lib_tab_set, tab: 0 } ]
+                  widgets: [ label: { id: lb_t0_t, text: "電台", align: CENTER, text_color: "${c_text2}" } ]
+              - button:
+                  id: lb_t1
+                  x: 112
+                  y: 0
+                  width: 100
+                  height: 48
+                  radius: 24
+                  border_width: 1
+                  border_color: ${c_line}
+                  bg_opa: TRANSP
+                  on_click: [ script.execute: { id: lib_tab_set, tab: 1 } ]
+                  widgets: [ label: { id: lb_t1_t, text: "專輯", align: CENTER, text_color: "${c_text2}" } ]
+              - button:
+                  id: lb_t2
+                  x: 224
+                  y: 0
+                  width: 100
+                  height: 48
+                  radius: 24
+                  border_width: 1
+                  border_color: ${c_line}
+                  bg_opa: TRANSP
+                  on_click: [ script.execute: { id: lib_tab_set, tab: 2 } ]
+                  widgets: [ label: { id: lb_t2_t, text: "歌手", align: CENTER, text_color: "${c_text2}" } ]
+              - button:
+                  id: lb_t3
+                  x: 336
+                  y: 0
+                  width: 132
+                  height: 48
+                  radius: 24
+                  border_width: 1
+                  border_color: ${c_line}
+                  bg_opa: TRANSP
+                  on_click: [ script.execute: { id: lib_tab_set, tab: 3 } ]
+                  widgets: [ label: { id: lb_t3_t, text: "播放清單", align: CENTER, text_color: "${c_text2}" } ]
+        - obj:                       # 歌手頁：返回、名字、專輯 / 歌曲、播放全部
+            id: lb_det
+            hidden: true
+            x: 128
             y: 96
-            width: 100
+            width: 1060
             height: 48
-            radius: 24
-            border_width: 1
-            border_color: ${c_line}
             bg_opa: TRANSP
-            on_click: [ script.execute: { id: lib_tab_set, tab: 1 } ]
-            widgets: [ label: { id: lb_t1_t, text: "專輯", align: CENTER, text_color: "${c_text2}" } ]
-        - button:
-            id: lb_t2
-            x: 352
-            y: 96
-            width: 100
-            height: 48
-            radius: 24
-            border_width: 1
-            border_color: ${c_line}
-            bg_opa: TRANSP
-            on_click: [ script.execute: { id: lib_tab_set, tab: 2 } ]
-            widgets: [ label: { id: lb_t2_t, text: "歌手", align: CENTER, text_color: "${c_text2}" } ]
-        - button:
-            id: lb_t3
-            x: 464
-            y: 96
-            width: 132
-            height: 48
-            radius: 24
-            border_width: 1
-            border_color: ${c_line}
-            bg_opa: TRANSP
-            on_click: [ script.execute: { id: lib_tab_set, tab: 3 } ]
-            widgets: [ label: { id: lb_t3_t, text: "播放清單", align: CENTER, text_color: "${c_text2}" } ]
+            pad_all: 0
+            radius: 0
+            scrollable: false
+            widgets:
+              - button:
+                  x: 0
+                  y: 0
+                  width: 48
+                  height: 48
+                  radius: 24
+                  bg_color: ${c_card}
+                  on_click: [ script.execute: { id: lib_tab_set, tab: 2 } ]
+                  widgets: [ label: { text: "\U000F0141", text_font: i24, align: CENTER } ]
+              - label: { id: lb_art_name, text: "", text_font: f24, x: 64, y: 8, width: 300, height: 34, long_mode: DOT }
+              - button:
+                  id: lb_t4
+                  x: 380
+                  y: 0
+                  width: 100
+                  height: 48
+                  radius: 24
+                  border_width: 1
+                  border_color: ${c_line}
+                  bg_opa: TRANSP
+                  on_click: [ script.execute: { id: lib_tab_set, tab: 4 } ]
+                  widgets: [ label: { id: lb_t4_t, text: "專輯", align: CENTER, text_color: "${c_text2}" } ]
+              - button:
+                  id: lb_t5
+                  x: 492
+                  y: 0
+                  width: 100
+                  height: 48
+                  radius: 24
+                  border_width: 1
+                  border_color: ${c_line}
+                  bg_opa: TRANSP
+                  on_click: [ script.execute: { id: lib_tab_set, tab: 5 } ]
+                  widgets: [ label: { id: lb_t5_t, text: "歌曲", align: CENTER, text_color: "${c_text2}" } ]
+              - button:
+                  x: 872
+                  y: 0
+                  width: 176
+                  height: 48
+                  radius: 24
+                  bg_color: ${c_accent}
+                  on_click:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data: { kind: artist_all, idx: "0" }
+                    - script.execute: { id: nav, page: 1 }
+                  widgets:
+                    - label: { text: "\U000F040A", text_font: i24, x: 18, align: LEFT_MID, text_color: "${c_bg}" }
+                    - label: { text: "播放全部", x: 52, align: LEFT_MID, text_color: "${c_bg}" }
         - button:
             x: 1200
             y: 96
@@ -206,12 +334,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "0"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 0 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "0"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c0
@@ -236,12 +369,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "1"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 1 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "1"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c1
@@ -266,12 +404,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "2"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 2 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "2"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c2
@@ -296,12 +439,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "3"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 3 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "3"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c3
@@ -326,12 +474,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "4"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 4 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "4"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c4
@@ -356,12 +509,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "5"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 5 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "5"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c5
@@ -386,12 +544,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "6"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 6 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "6"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c6
@@ -416,12 +579,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "7"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 7 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "7"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c7
@@ -446,12 +614,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "8"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 8 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "8"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c8
@@ -476,12 +649,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "9"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 9 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "9"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c9
@@ -506,12 +684,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "10"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 10 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "10"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c10
@@ -536,12 +719,17 @@ lvgl:
             height: 214
             bg_opa: TRANSP
             on_click:
-              - homeassistant.action:
-                  action: script.tab5_play
-                  data:
-                    kind: !lambda 'static const char *K[4] = {"radio", "album", "artist", "playlist"}; return std::string(K[tab5::lib_tab]);'
-                    idx: "11"
-              - script.execute: { id: nav, page: 1 }
+              - if:
+                  condition: { lambda: 'return tab5::lib_tab == 2;' }
+                  then:
+                    - script.execute: { id: lib_open_artist, idx: 11 }
+                  else:
+                    - homeassistant.action:
+                        action: script.tab5_play
+                        data:
+                          kind: !lambda 'static const char *K[6] = {"radio", "album", "artist", "playlist", "artist_album", "artist_track"}; return std::string(K[tab5::lib_tab]);'
+                          idx: "11"
+                    - script.execute: { id: nav, page: 1 }
             widgets:
               - obj:
                   id: lb_c11
