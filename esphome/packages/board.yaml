@@ -173,6 +173,9 @@ binary_sensor:
     id: charging
     name: "Charging"
     pin: { pi4ioe5v6408: pi4ioe2, number: 6, mode: INPUT_PULLDOWN }
+    # 沒裝電池時充電 IC 的狀態腳會一直跳；穩定 5 秒才算數
+    filters:
+      - delayed_on_off: 5s
 
 sensor:
   - platform: ina226
