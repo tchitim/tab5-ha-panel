@@ -80,6 +80,7 @@ inline std::string lib_data[6];
 inline int lib_tab = 0;
 inline std::string lib_artist;        // 歌手頁的歌手名字
 inline bool lib_loading = false;      // 歌手頁等 HA 搜尋中
+inline bool lib_timeout = false;      // 等太久沒回應
 
 // 字串的第一個字（UTF-8），拉丁字母轉大寫，給音樂庫磚塊當代表字
 inline std::string first_char(const std::string &s) {

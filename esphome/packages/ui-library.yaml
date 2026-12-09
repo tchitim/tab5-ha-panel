@@ -64,7 +64,7 @@ text_sensor:
     attribute: ts
     internal: true
     on_value:
-      - lambda: 'tab5::lib_loading = false;'
+      - lambda: 'tab5::lib_loading = false; tab5::lib_timeout = false;'
       - script.execute: lib_render
 
 script:
@@ -119,6 +119,8 @@ script:
           ESP_LOGI("library", "render tab %d: %d items", tab, (int) items.size());
           if (detail && tab5::lib_loading)
             lv_label_set_text(id(lb_empty), "載入中…");
+          else if (detail && tab5::lib_timeout)
+            lv_label_set_text(id(lb_empty), "HA 沒有回應，請再試一次。");
           else if (detail)
             lv_label_set_text(id(lb_empty), tab == 4 ? "找不到這位歌手的專輯。" : "找不到這位歌手的歌曲。");
           else
@@ -135,6 +137,7 @@ script:
 
   # 點歌手：切到歌手頁（專輯），請 HA 搜尋他的專輯和歌曲
   - id: lib_open_artist
+    mode: restart
     parameters:
       idx: int
     then:
@@ -142,12 +145,20 @@ script:
           auto items = tab5::split(tab5::lib_data[2], ';');
           tab5::lib_artist = idx < (int) items.size() ? tab5::split(items[idx], '|')[0] : "";
           tab5::lib_loading = true;
+          tab5::lib_timeout = false;
           tab5::lib_tab = 4;
       - script.execute: lib_render
       - homeassistant.event:
           event: esphome.tab5_artist
           data:
             idx: !lambda 'return to_string(idx);'
+      # 15 秒都沒回應（HA 沒裝 tab5.yaml、搜尋失敗…）就別一直轉
+      - delay: 15s
+      - if:
+          condition: { lambda: 'return tab5::lib_loading;' }
+          then:
+            - lambda: 'tab5::lib_loading = false; tab5::lib_timeout = true;'
+            - script.execute: lib_render
 
 lvgl:
   pages:
