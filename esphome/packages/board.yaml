@@ -187,6 +187,8 @@ sensor:
     bus_voltage:
       id: battery_voltage
       name: "Battery Voltage"
+      on_value:                        # 首頁的面板電池卡
+        - script.execute: { id: show_battery, volts: !lambda 'return x;', amps: !lambda 'return id(battery_current).state;' }
     current:
       id: battery_current
       name: "Battery Current"          # 正值：放電；負值：充電
