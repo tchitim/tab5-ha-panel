@@ -120,11 +120,11 @@ lvgl:
             height: 288
             widgets:
               - label: { text: "這台面板", text_font: f24, x: 0, y: 0 }
-              - label: { text: "亮度", styles: st_t2, x: 0, y: 64 }
+              - label: { text: "亮度", styles: st_t2, x: 0, y: 52 }
               - slider:
                   id: sy_bright
                   x: 96
-                  y: 72
+                  y: 60
                   width: 330
                   height: 10
                   min_value: 10
@@ -138,12 +138,12 @@ lvgl:
                     - lvgl.label.update:
                         id: sy_bright_t
                         text: !lambda 'return str_sprintf("%d%%", (int) x);'
-              - label: { id: sy_bright_t, text: "70%", x: 436, y: 64, width: 64, text_align: RIGHT }
-              - label: { text: "5 分鐘沒動作進入待機", styles: st_t2, x: 0, y: 128 }
+              - label: { id: sy_bright_t, text: "70%", x: 436, y: 52, width: 64, text_align: RIGHT }
+              - label: { text: "5 分鐘沒動作進入待機", styles: st_t2, x: 0, y: 104 }
               - switch:
                   id: sy_standby
                   x: 428
-                  y: 120
+                  y: 96
                   width: 72
                   height: 40
                   state: { checked: true }
@@ -151,5 +151,7 @@ lvgl:
                     checked: { bg_color: "${c_accent}" }
                   on_change:
                     - lambda: 'id(auto_standby) = x;'
-              - label: { text: "Wi-Fi 訊號", styles: st_t2, x: 0, y: 188 }
-              - label: { id: sy_wifi, text: "—", x: 300, y: 188, width: 200, text_align: RIGHT }
+              - label: { text: "Wi-Fi 訊號", styles: st_t2, x: 0, y: 156 }
+              - label: { id: sy_wifi, text: "—", x: 300, y: 156, width: 200, text_align: RIGHT }
+              - label: { text: "IP 位址", styles: st_t2, x: 0, y: 204 }
+              - label: { id: sy_ip, text: "—", x: 200, y: 204, width: 300, text_align: RIGHT }

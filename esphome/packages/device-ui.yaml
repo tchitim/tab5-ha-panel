@@ -1,4 +1,11 @@
-# 只有實機才有的畫面連動：Wi-Fi 訊號、亮度滑桿同步
+# 只有實機才有的畫面連動：Wi-Fi 訊號、IP、亮度滑桿同步
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "IP Address"
+      on_value:
+        - lambda: 'lv_label_set_text(id(sy_ip), x.empty() ? "—" : x.c_str());'
+
 sensor:
   - id: !extend wifi_rssi
     on_value:
