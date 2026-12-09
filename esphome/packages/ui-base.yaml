@@ -186,6 +186,7 @@ lvgl:
                 text: ""
                 x: 52
                 width: 248
+                height: 28                  # 固定一行高，太長才會變成「…」而不是折成兩行
                 align: LEFT_MID
                 long_mode: DOT
             - button:
