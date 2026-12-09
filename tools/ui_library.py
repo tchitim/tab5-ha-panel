@@ -10,37 +10,28 @@ OUT = pathlib.Path(__file__).resolve().parent.parent / "esphome" / "packages" / 
 
 COLS, ROWS = 6, 2
 X0, Y0 = 128, 168            # 磚塊區左上角
-TILE_W, COVER_H = 170, 150   # 一格寬度、色塊高度
-GAP_X, ROW_H = 20, 226       # 欄距、列距（色塊 + 名稱 + 副標）
+TILE_W, COVER_H = 170, 170   # 一格寬度、封面高度（正方形，縮圖 170x170）
+GAP_X, ROW_H = 20, 246       # 欄距、列距（封面 + 名稱 + 副標）
 TABS = [("電台", "radio"), ("專輯", "album"), ("歌手", "artist"), ("播放清單", "playlist")]
 
 head = f"""# 自動產生：python3 tools/ui_library.py（不要直接改這個檔）
-# 音樂・音樂庫：HA 的 sensor.tab5_library 提供各類最愛（名稱|副標;…），點一下用目前的播放位置播放。
+# 音樂・音樂庫：HA 的 sensor.tab5_library / tab5_artist 一格給一個屬性（名稱|副標|縮圖網址），點一下用目前的播放位置播放。
 
 text_sensor:
 """
-for i, (_, kind) in enumerate(TABS):
-    head += f"""  - platform: homeassistant
-    id: ha_lib_{kind}
-    entity_id: ${{e_library}}
-    attribute: {kind}
+# 一格一個屬性「名稱|副標|縮圖網址」（HA 傳給面板的字串一個最多 255 個字，整串清單會被截斷）
+SOURCES = [(0, "e_library", "radio"), (1, "e_library", "album"), (2, "e_library", "artist"),
+           (3, "e_library", "playlist"), (4, "e_artist", "album"), (5, "e_artist", "track")]
+for slot, ent, attr in SOURCES:
+    for i in range(COLS * ROWS):
+        head += f"""  - platform: homeassistant
+    id: ha_lib_{slot}_{i}
+    entity_id: ${{{ent}}}
+    attribute: {attr}_{i}
     internal: true
     on_value:
-      - lambda: |-
-          tab5::lib_data[{i}] = x;
-          ESP_LOGI("library", "{kind}: %u bytes", (unsigned) x.size());
-      - script.execute: lib_render
-"""
-
-for slot, attr in ((4, "albums"), (5, "tracks")):
-    head += f"""  - platform: homeassistant
-    id: ha_art_{attr}
-    entity_id: ${{e_artist}}
-    attribute: {attr}
-    internal: true
-    on_value:
-      - lambda: 'tab5::lib_data[{slot}] = x;'
-      - script.execute: lib_render
+      - lambda: 'tab5::lib_item[{slot}][{i}] = x;'
+      - script.execute: lib_render_soon
 """
 head += """  - platform: homeassistant          # 每次搜尋完都會變，用來結束「載入中」
     id: ha_art_ts
@@ -49,11 +40,18 @@ head += """  - platform: homeassistant          # 每次搜尋完都會變，用
     internal: true
     on_value:
       - lambda: 'tab5::lib_loading = false; tab5::lib_timeout = false;'
-      - script.execute: lib_render
+      - script.execute: lib_render_soon
 """
 
 head += """
 script:
+  # 一次會進來好幾十個屬性，等 80 毫秒沒有新的才重畫一次
+  - id: lib_render_soon
+    mode: restart
+    then:
+      - delay: 80ms
+      - script.execute: lib_render
+
   - id: lib_render
     then:
       - lambda: |-
@@ -87,24 +85,26 @@ head += f"""          lv_obj_t *btn[12] = {ids('b')};
           lv_obj_t *sub[12] = {ids('s')};
           std::vector<std::string> items;
           if (!(detail && tab5::lib_loading))
-            for (auto &it : tab5::split(tab5::lib_data[tab], ';'))
+            for (auto &it : tab5::lib_item[tab])
               if (!it.empty()) items.push_back(it);
           for (int i = 0; i < 12; i++) {{
-            if (i >= (int) items.size()) {{ lv_obj_add_flag(btn[i], LV_OBJ_FLAG_HIDDEN); continue; }}
+            if (i >= (int) items.size()) {{
+              lv_obj_add_flag(btn[i], LV_OBJ_FLAG_HIDDEN);
+              tab5::tile_want[i] = "";
+              continue;
+            }}
             lv_obj_remove_flag(btn[i], LV_OBJ_FLAG_HIDDEN);
             auto f = tab5::split(items[i], '|');
+            tab5::tile_want[i] = f.size() > 2 ? f[2] : "";
             const std::string &n = f[0];
             std::string s = f.size() > 1 && !f[1].empty() ? f[1] : KIND[tab];
             lv_label_set_text(name[i], n.c_str());
             lv_label_set_text(sub[i], s.c_str());
             lv_label_set_text(mark[i], tab5::first_char(n).c_str());
             lv_obj_set_style_bg_color(cov[i], lv_color_hex(COLORS[std::hash<std::string>{{}}(n) % 8]), 0);
-            bool round = tab == 2;                       // 歌手用圓形
-            lv_obj_set_width(cov[i], round ? {COVER_H} : {TILE_W});
-            lv_obj_set_x(cov[i], round ? {(TILE_W - COVER_H) // 2} : 0);
-            lv_obj_set_style_radius(cov[i], round ? {COVER_H // 2} : 18, 0);
+            lv_obj_set_style_radius(cov[i], tab == 2 ? {COVER_H // 2} : 18, 0);    // 歌手用圓形
           }}
-          ESP_LOGI("library", "render tab %d: %d items", tab, (int) items.size());
+          ESP_LOGD("library", "render tab %d: %d items", tab, (int) items.size());
           if (detail && tab5::lib_loading)
             lv_label_set_text(id(lb_empty), "載入中…");
           else if (detail && tab5::lib_timeout)
@@ -115,6 +115,7 @@ head += f"""          lv_obj_t *btn[12] = {ids('b')};
             lv_label_set_text(id(lb_empty), "這一類還沒有東西。\\n在 Music Assistant 把喜歡的項目加入最愛（星號），幾分鐘後就會出現在這裡。");
           if (items.empty()) lv_obj_remove_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
+      - script.execute: tile_load          # 縮圖：packages/tiles.yaml（實機）或 preview/tiles-host.yaml
 
   - id: lib_tab_set
     parameters:
@@ -130,8 +131,12 @@ head += f"""          lv_obj_t *btn[12] = {ids('b')};
       idx: int
     then:
       - lambda: |-
-          auto items = tab5::split(tab5::lib_data[2], ';');
+          std::vector<std::string> items;
+          for (auto &it : tab5::lib_item[2])
+            if (!it.empty()) items.push_back(it);
           tab5::lib_artist = idx < (int) items.size() ? tab5::split(items[idx], '|')[0] : "";
+          for (auto &it : tab5::lib_item[4]) it.clear();      // 上一位歌手的清單先清掉
+          for (auto &it : tab5::lib_item[5]) it.clear();
           tab5::lib_loading = true;
           tab5::lib_timeout = false;
           tab5::lib_tab = 4;
@@ -299,10 +304,89 @@ for i in range(COLS * ROWS):
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: {{ id: lb_m{i}, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }}
+                    - image: {{ id: lb_i{i}, src: tile_{i}, align: CENTER, hidden: true }}
               - label: {{ id: lb_n{i}, text: "", text_font: f20, x: 0, y: {COVER_H + 8}, width: {TILE_W}, height: 28, long_mode: DOT }}
               - label: {{ id: lb_s{i}, text: "", x: 0, y: {COVER_H + 38}, width: {TILE_W}, height: 26, long_mode: DOT, text_color: "${{c_text2}}" }}
 """
 OUT.write_text(head + body, encoding="utf-8")
 print(OUT)
+
+N = COLS * ROWS
+IMGS = "{" + ", ".join(f"id(lb_i{i})" for i in range(N)) + "}"
+tiles = f"""# 自動產生：python3 tools/ui_library.py（不要直接改這個檔）
+# 音樂庫磚塊的縮圖：{N} 格各一張 {COVER_H}x{COVER_H}，一次只下載一張，照順序排隊。
+# tile_want = 畫面上這格要的網址；tile_have = 這格已經載好（或試過失敗）的網址。
+
+image:
+"""
+for i in range(N):
+    tiles += f"""  - platform: online_image
+    id: tile_{i}
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: {COVER_H}x{COVER_H}
+    on_download_finished:
+      - lvgl.image.update: {{ id: lb_i{i}, src: tile_{i} }}
+      - lambda: 'tab5::tile_done({i}, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done({i}, false);'
+      - script.execute: tile_load
+"""
+tiles += f"""
+script:
+  - id: tile_load
+    mode: restart
+    then:
+      - lambda: |-
+          lv_obj_t *img[{N}] = {IMGS};
+          for (int i = 0; i < {N}; i++) {{
+            bool ready = !tab5::tile_want[i].empty() && tab5::tile_want[i] == tab5::tile_have[i] && tab5::tile_ok[i];
+            if (ready) lv_obj_remove_flag(img[i], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(img[i], LV_OBJ_FLAG_HIDDEN);
+          }}
+          // 上一張卡住超過 20 秒就放掉
+          if (tab5::tile_busy >= 0 && millis() - tab5::tile_since > 20000) tab5::tile_busy = -1;
+          tab5::tile_next = -1;
+          if (tab5::tile_busy < 0)
+            for (int i = 0; i < {N}; i++)
+              if (!tab5::tile_want[i].empty() && tab5::tile_want[i] != tab5::tile_have[i]) {{
+                tab5::tile_next = tab5::tile_busy = i;
+                tab5::tile_req[i] = tab5::tile_want[i];
+                tab5::tile_since = millis();
+                break;
+              }}
+"""
+for i in range(N):
+    tiles += f"""      - if:
+          condition: {{ lambda: 'return tab5::tile_next == {i};' }}
+          then:
+            - online_image.set_url: {{ id: tile_{i}, url: !lambda 'return tab5::tile_req[{i}];' }}
+"""
+(OUT.parent / "tiles.yaml").write_text(tiles, encoding="utf-8")
+
+host = """# 自動產生：python3 tools/ui_library.py。預覽用：不下載，有縮圖網址的格子一律顯示同一張圖。
+image:
+"""
+for i in range(N):
+    host += f"""  - file: preview/cover.png
+    id: tile_{i}
+    type: RGB565
+    resize: {COVER_H}x{COVER_H}
+"""
+host += f"""
+script:
+  - id: tile_load
+    then:
+      - lambda: |-
+          lv_obj_t *img[{N}] = {IMGS};
+          for (int i = 0; i < {N}; i++) {{
+            if (tab5::tile_want[i].empty()) lv_obj_add_flag(img[i], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_remove_flag(img[i], LV_OBJ_FLAG_HIDDEN);
+          }}
+"""
+(OUT.parent.parent / "preview" / "tiles-host.yaml").write_text(host, encoding="utf-8")

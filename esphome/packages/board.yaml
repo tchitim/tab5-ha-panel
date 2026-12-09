@@ -183,7 +183,7 @@ sensor:
     adc_averaging: 16
     max_current: 8.192A
     shunt_resistance: 0.005ohm
-    update_interval: 60s
+    update_interval: 15s
     bus_voltage:
       id: battery_voltage
       name: "Battery Voltage"

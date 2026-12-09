@@ -152,22 +152,26 @@ template:
             response_variable: r_playlist
             continue_on_error: true
       - variables:
-          # 每類整理成 {'t': '名稱|副標;…', 'u': [uri, …]}
+          # 每類整理成 {'t': '名稱|副標;…', 'u': [uri, …], 'e': ['名稱|副標|縮圖網址', …]}
+          # Spotify 的圖換成 300px 的版本（ab67616d00001e02…），面板下載比較快
           lib: >
             {% set src = {'radio': r_radio, 'album': r_album, 'artist': r_artist, 'playlist': r_playlist} %}
             {% set ns = namespace(out={}) %}
             {% for k, r in src.items() %}
-              {% set it_ns = namespace(t=[], u=[]) %}
+              {% set it_ns = namespace(t=[], u=[], e=[]) %}
               {% for it in ((r.get('items') if r is mapping else none) or [])[:12] %}
                 {% set name = (it.name | default('') | string | replace('|', ' ') | replace(';', ' '))[:40] %}
                 {% set sub = '' %}
                 {% if k == 'album' and it.artists is defined and it.artists %}
                   {% set sub = (it.artists[0].name | default('') | string | replace('|', ' ') | replace(';', ' '))[:30] %}
                 {% endif %}
+                {% set img = (it.image if it.image is defined and it.image is string else '') | replace('ab67616d0000b273', 'ab67616d00001e02') %}{% set img = img if img.startswith('http') else '' %}
+                {% set e = name ~ '|' ~ sub ~ '|' ~ img %}{% set e = e if e | length <= 250 else name ~ '|' ~ sub ~ '|' %}
                 {% set it_ns.t = it_ns.t + [name ~ '|' ~ sub] %}
+                {% set it_ns.e = it_ns.e + [e] %}
                 {% set it_ns.u = it_ns.u + [it.uri | default('')] %}
               {% endfor %}
-              {% set ns.out = dict(ns.out, **{k: {'t': it_ns.t | join(';'), 'u': it_ns.u}}) %}
+              {% set ns.out = dict(ns.out, **{k: {'t': it_ns.t | join(';'), 'u': it_ns.u, 'e': it_ns.e + [''] * 12}}) %}
             {% endfor %}
             {{ ns.out }}
     sensor:
@@ -184,6 +188,55 @@ template:
           album_uri: "{{ lib.album.u }}"
           artist_uri: "{{ lib.artist.u }}"
           playlist_uri: "{{ lib.playlist.u }}"
+          # 面板一格訂閱一個屬性（一個屬性最多傳 255 個字，整串清單會被截斷）
+          radio_0: "{{ lib.radio.e[0] }}"
+          radio_1: "{{ lib.radio.e[1] }}"
+          radio_2: "{{ lib.radio.e[2] }}"
+          radio_3: "{{ lib.radio.e[3] }}"
+          radio_4: "{{ lib.radio.e[4] }}"
+          radio_5: "{{ lib.radio.e[5] }}"
+          radio_6: "{{ lib.radio.e[6] }}"
+          radio_7: "{{ lib.radio.e[7] }}"
+          radio_8: "{{ lib.radio.e[8] }}"
+          radio_9: "{{ lib.radio.e[9] }}"
+          radio_10: "{{ lib.radio.e[10] }}"
+          radio_11: "{{ lib.radio.e[11] }}"
+          album_0: "{{ lib.album.e[0] }}"
+          album_1: "{{ lib.album.e[1] }}"
+          album_2: "{{ lib.album.e[2] }}"
+          album_3: "{{ lib.album.e[3] }}"
+          album_4: "{{ lib.album.e[4] }}"
+          album_5: "{{ lib.album.e[5] }}"
+          album_6: "{{ lib.album.e[6] }}"
+          album_7: "{{ lib.album.e[7] }}"
+          album_8: "{{ lib.album.e[8] }}"
+          album_9: "{{ lib.album.e[9] }}"
+          album_10: "{{ lib.album.e[10] }}"
+          album_11: "{{ lib.album.e[11] }}"
+          artist_0: "{{ lib.artist.e[0] }}"
+          artist_1: "{{ lib.artist.e[1] }}"
+          artist_2: "{{ lib.artist.e[2] }}"
+          artist_3: "{{ lib.artist.e[3] }}"
+          artist_4: "{{ lib.artist.e[4] }}"
+          artist_5: "{{ lib.artist.e[5] }}"
+          artist_6: "{{ lib.artist.e[6] }}"
+          artist_7: "{{ lib.artist.e[7] }}"
+          artist_8: "{{ lib.artist.e[8] }}"
+          artist_9: "{{ lib.artist.e[9] }}"
+          artist_10: "{{ lib.artist.e[10] }}"
+          artist_11: "{{ lib.artist.e[11] }}"
+          playlist_0: "{{ lib.playlist.e[0] }}"
+          playlist_1: "{{ lib.playlist.e[1] }}"
+          playlist_2: "{{ lib.playlist.e[2] }}"
+          playlist_3: "{{ lib.playlist.e[3] }}"
+          playlist_4: "{{ lib.playlist.e[4] }}"
+          playlist_5: "{{ lib.playlist.e[5] }}"
+          playlist_6: "{{ lib.playlist.e[6] }}"
+          playlist_7: "{{ lib.playlist.e[7] }}"
+          playlist_8: "{{ lib.playlist.e[8] }}"
+          playlist_9: "{{ lib.playlist.e[9] }}"
+          playlist_10: "{{ lib.playlist.e[10] }}"
+          playlist_11: "{{ lib.playlist.e[11] }}"
 
 
   # ── 音樂庫・歌手頁：面板點歌手時送 esphome.tab5_artist（idx = 歌手清單第幾個），這裡搜尋他的專輯和歌曲 ──
@@ -225,7 +278,7 @@ template:
                 {% if an in who %}{% set mine.l = mine.l + [it] %}{% endif %}
               {% endfor %}
               {% set use = (mine.l if mine.l else all)[:12] %}
-              {% set it_ns = namespace(t=[], u=[]) %}
+              {% set it_ns = namespace(t=[], u=[], e=[]) %}
               {% for it in use %}
                 {% set name = (it.name | default('') | string | replace('|', ' ') | replace(';', ' '))[:40] %}
                 {% if k == 'album' %}
@@ -233,10 +286,13 @@ template:
                 {% else %}
                   {% set sub = ((it.album.name if it.album is defined and it.album and it.album.name is defined else '') | string | replace('|', ' ') | replace(';', ' '))[:30] %}
                 {% endif %}
+                {% set raw = it.image if it.image is defined and it.image is string else (it.album.image if it.album is defined and it.album and it.album.image is defined and it.album.image is string else '') %}{% set img = raw | replace('ab67616d0000b273', 'ab67616d00001e02') %}{% set img = img if img.startswith('http') else '' %}
+                {% set e = name ~ '|' ~ sub ~ '|' ~ img %}{% set e = e if e | length <= 250 else name ~ '|' ~ sub ~ '|' %}
                 {% set it_ns.t = it_ns.t + [name ~ '|' ~ sub] %}
+                {% set it_ns.e = it_ns.e + [e] %}
                 {% set it_ns.u = it_ns.u + [it.uri | default('')] %}
               {% endfor %}
-              {% set ns.out = dict(ns.out, **{k: {'t': it_ns.t | join(';'), 'u': it_ns.u}}) %}
+              {% set ns.out = dict(ns.out, **{k: {'t': it_ns.t | join(';'), 'u': it_ns.u, 'e': it_ns.e + [''] * 12}}) %}
             {% endfor %}
             {{ ns.out }}
     sensor:
@@ -250,6 +306,30 @@ template:
           album_uri: "{{ det.album.u }}"
           track_uri: "{{ det.track.u }}"
           artist_uri: "{{ [artist_uri] }}"
+          album_0: "{{ det.album.e[0] }}"
+          album_1: "{{ det.album.e[1] }}"
+          album_2: "{{ det.album.e[2] }}"
+          album_3: "{{ det.album.e[3] }}"
+          album_4: "{{ det.album.e[4] }}"
+          album_5: "{{ det.album.e[5] }}"
+          album_6: "{{ det.album.e[6] }}"
+          album_7: "{{ det.album.e[7] }}"
+          album_8: "{{ det.album.e[8] }}"
+          album_9: "{{ det.album.e[9] }}"
+          album_10: "{{ det.album.e[10] }}"
+          album_11: "{{ det.album.e[11] }}"
+          track_0: "{{ det.track.e[0] }}"
+          track_1: "{{ det.track.e[1] }}"
+          track_2: "{{ det.track.e[2] }}"
+          track_3: "{{ det.track.e[3] }}"
+          track_4: "{{ det.track.e[4] }}"
+          track_5: "{{ det.track.e[5] }}"
+          track_6: "{{ det.track.e[6] }}"
+          track_7: "{{ det.track.e[7] }}"
+          track_8: "{{ det.track.e[8] }}"
+          track_9: "{{ det.track.e[9] }}"
+          track_10: "{{ det.track.e[10] }}"
+          track_11: "{{ det.track.e[11] }}"
           ts: "{{ now().timestamp() | round(1) }}"
 
 script:

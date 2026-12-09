@@ -1,0 +1,232 @@
+# 自動產生：python3 tools/ui_library.py（不要直接改這個檔）
+# 音樂庫磚塊的縮圖：12 格各一張 170x170，一次只下載一張，照順序排隊。
+# tile_want = 畫面上這格要的網址；tile_have = 這格已經載好（或試過失敗）的網址。
+
+image:
+  - platform: online_image
+    id: tile_0
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i0, src: tile_0 }
+      - lambda: 'tab5::tile_done(0, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(0, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_1
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i1, src: tile_1 }
+      - lambda: 'tab5::tile_done(1, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(1, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_2
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i2, src: tile_2 }
+      - lambda: 'tab5::tile_done(2, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(2, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_3
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i3, src: tile_3 }
+      - lambda: 'tab5::tile_done(3, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(3, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_4
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i4, src: tile_4 }
+      - lambda: 'tab5::tile_done(4, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(4, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_5
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i5, src: tile_5 }
+      - lambda: 'tab5::tile_done(5, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(5, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_6
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i6, src: tile_6 }
+      - lambda: 'tab5::tile_done(6, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(6, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_7
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i7, src: tile_7 }
+      - lambda: 'tab5::tile_done(7, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(7, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_8
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i8, src: tile_8 }
+      - lambda: 'tab5::tile_done(8, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(8, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_9
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i9, src: tile_9 }
+      - lambda: 'tab5::tile_done(9, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(9, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_10
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i10, src: tile_10 }
+      - lambda: 'tab5::tile_done(10, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(10, false);'
+      - script.execute: tile_load
+  - platform: online_image
+    id: tile_11
+    url: "http://127.0.0.1/none.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 170x170
+    on_download_finished:
+      - lvgl.image.update: { id: lb_i11, src: tile_11 }
+      - lambda: 'tab5::tile_done(11, true);'
+      - script.execute: tile_load
+    on_error:
+      - lambda: 'tab5::tile_done(11, false);'
+      - script.execute: tile_load
+
+script:
+  - id: tile_load
+    mode: restart
+    then:
+      - lambda: |-
+          lv_obj_t *img[12] = {id(lb_i0), id(lb_i1), id(lb_i2), id(lb_i3), id(lb_i4), id(lb_i5), id(lb_i6), id(lb_i7), id(lb_i8), id(lb_i9), id(lb_i10), id(lb_i11)};
+          for (int i = 0; i < 12; i++) {
+            bool ready = !tab5::tile_want[i].empty() && tab5::tile_want[i] == tab5::tile_have[i] && tab5::tile_ok[i];
+            if (ready) lv_obj_remove_flag(img[i], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(img[i], LV_OBJ_FLAG_HIDDEN);
+          }
+          // 上一張卡住超過 20 秒就放掉
+          if (tab5::tile_busy >= 0 && millis() - tab5::tile_since > 20000) tab5::tile_busy = -1;
+          tab5::tile_next = -1;
+          if (tab5::tile_busy < 0)
+            for (int i = 0; i < 12; i++)
+              if (!tab5::tile_want[i].empty() && tab5::tile_want[i] != tab5::tile_have[i]) {
+                tab5::tile_next = tab5::tile_busy = i;
+                tab5::tile_req[i] = tab5::tile_want[i];
+                tab5::tile_since = millis();
+                break;
+              }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 0;' }
+          then:
+            - online_image.set_url: { id: tile_0, url: !lambda 'return tab5::tile_req[0];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 1;' }
+          then:
+            - online_image.set_url: { id: tile_1, url: !lambda 'return tab5::tile_req[1];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 2;' }
+          then:
+            - online_image.set_url: { id: tile_2, url: !lambda 'return tab5::tile_req[2];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 3;' }
+          then:
+            - online_image.set_url: { id: tile_3, url: !lambda 'return tab5::tile_req[3];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 4;' }
+          then:
+            - online_image.set_url: { id: tile_4, url: !lambda 'return tab5::tile_req[4];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 5;' }
+          then:
+            - online_image.set_url: { id: tile_5, url: !lambda 'return tab5::tile_req[5];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 6;' }
+          then:
+            - online_image.set_url: { id: tile_6, url: !lambda 'return tab5::tile_req[6];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 7;' }
+          then:
+            - online_image.set_url: { id: tile_7, url: !lambda 'return tab5::tile_req[7];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 8;' }
+          then:
+            - online_image.set_url: { id: tile_8, url: !lambda 'return tab5::tile_req[8];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 9;' }
+          then:
+            - online_image.set_url: { id: tile_9, url: !lambda 'return tab5::tile_req[9];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 10;' }
+          then:
+            - online_image.set_url: { id: tile_10, url: !lambda 'return tab5::tile_req[10];' }
+      - if:
+          condition: { lambda: 'return tab5::tile_next == 11;' }
+          then:
+            - online_image.set_url: { id: tile_11, url: !lambda 'return tab5::tile_req[11];' }

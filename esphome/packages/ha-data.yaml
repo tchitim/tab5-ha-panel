@@ -158,11 +158,8 @@ binary_sensor:
           lv_label_set_text(id(sb_ups_t), batt ? "電池" : "市電");
           lv_color_t c = lv_color_hex(batt ? ${c_warn} : ${c_ok});
           lv_obj_set_style_text_color(id(sb_ups_i), c, 0);
-          lv_label_set_text(id(hm_ups_state), batt ? "電池供電" : "市電供電");
-          lv_obj_set_style_text_color(id(hm_ups_state), c, 0);
           lv_label_set_text(id(sy_ups_state), batt ? "電池供電" : "市電供電");
           lv_obj_set_style_text_color(id(sy_ups_state), c, 0);
-          lv_obj_set_style_bg_color(id(hm_ups_bar), c, LV_PART_INDICATOR);
           lv_obj_set_style_arc_color(id(sy_ups_arc), c, LV_PART_INDICATOR);
       - if:
           condition:
@@ -249,11 +246,9 @@ sensor:
     on_value:
       - lambda: |-
           std::string s = tab5::num(x, 0, "%");
-          lv_label_set_text(id(hm_ups_charge), s.c_str());
           lv_label_set_text(id(sy_ups_charge), s.c_str());
           lv_label_set_text(id(al_charge), s.c_str());
           int v = std::isnan(x) ? 0 : (int) x;
-          lv_bar_set_value(id(hm_ups_bar), v, LV_ANIM_OFF);
           lv_bar_set_value(id(al_bar), v, LV_ANIM_OFF);
           lv_arc_set_value(id(sy_ups_arc), v);
   - platform: homeassistant
@@ -262,7 +257,6 @@ sensor:
     internal: true
     on_value:
       - lambda: |-
-          lv_label_set_text(id(hm_ups_runtime), std::isnan(x) ? "" : ("剩 " + tab5::num(x, 0, " 分")).c_str());
           lv_label_set_text(id(sy_ups_runtime), tab5::num(x, 0).c_str());
           lv_label_set_text(id(al_runtime), tab5::num(x, 0).c_str());
   - platform: homeassistant

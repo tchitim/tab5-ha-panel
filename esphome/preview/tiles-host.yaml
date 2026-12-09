@@ -1,0 +1,60 @@
+# 自動產生：python3 tools/ui_library.py。預覽用：不下載，有縮圖網址的格子一律顯示同一張圖。
+image:
+  - file: preview/cover.png
+    id: tile_0
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_1
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_2
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_3
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_4
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_5
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_6
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_7
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_8
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_9
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_10
+    type: RGB565
+    resize: 170x170
+  - file: preview/cover.png
+    id: tile_11
+    type: RGB565
+    resize: 170x170
+
+script:
+  - id: tile_load
+    then:
+      - lambda: |-
+          lv_obj_t *img[12] = {id(lb_i0), id(lb_i1), id(lb_i2), id(lb_i3), id(lb_i4), id(lb_i5), id(lb_i6), id(lb_i7), id(lb_i8), id(lb_i9), id(lb_i10), id(lb_i11)};
+          for (int i = 0; i < 12; i++) {
+            if (tab5::tile_want[i].empty()) lv_obj_add_flag(img[i], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_remove_flag(img[i], LV_OBJ_FLAG_HIDDEN);
+          }

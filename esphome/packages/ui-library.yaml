@@ -1,63 +1,583 @@
 # 自動產生：python3 tools/ui_library.py（不要直接改這個檔）
-# 音樂・音樂庫：HA 的 sensor.tab5_library 提供各類最愛（名稱|副標;…），點一下用目前的播放位置播放。
+# 音樂・音樂庫：HA 的 sensor.tab5_library / tab5_artist 一格給一個屬性（名稱|副標|縮圖網址），點一下用目前的播放位置播放。
 
 text_sensor:
   - platform: homeassistant
-    id: ha_lib_radio
+    id: ha_lib_0_0
     entity_id: ${e_library}
-    attribute: radio
+    attribute: radio_0
     internal: true
     on_value:
-      - lambda: |-
-          tab5::lib_data[0] = x;
-          ESP_LOGI("library", "radio: %u bytes", (unsigned) x.size());
-      - script.execute: lib_render
+      - lambda: 'tab5::lib_item[0][0] = x;'
+      - script.execute: lib_render_soon
   - platform: homeassistant
-    id: ha_lib_album
+    id: ha_lib_0_1
     entity_id: ${e_library}
-    attribute: album
+    attribute: radio_1
     internal: true
     on_value:
-      - lambda: |-
-          tab5::lib_data[1] = x;
-          ESP_LOGI("library", "album: %u bytes", (unsigned) x.size());
-      - script.execute: lib_render
+      - lambda: 'tab5::lib_item[0][1] = x;'
+      - script.execute: lib_render_soon
   - platform: homeassistant
-    id: ha_lib_artist
+    id: ha_lib_0_2
     entity_id: ${e_library}
-    attribute: artist
+    attribute: radio_2
     internal: true
     on_value:
-      - lambda: |-
-          tab5::lib_data[2] = x;
-          ESP_LOGI("library", "artist: %u bytes", (unsigned) x.size());
-      - script.execute: lib_render
+      - lambda: 'tab5::lib_item[0][2] = x;'
+      - script.execute: lib_render_soon
   - platform: homeassistant
-    id: ha_lib_playlist
+    id: ha_lib_0_3
     entity_id: ${e_library}
-    attribute: playlist
+    attribute: radio_3
     internal: true
     on_value:
-      - lambda: |-
-          tab5::lib_data[3] = x;
-          ESP_LOGI("library", "playlist: %u bytes", (unsigned) x.size());
-      - script.execute: lib_render
+      - lambda: 'tab5::lib_item[0][3] = x;'
+      - script.execute: lib_render_soon
   - platform: homeassistant
-    id: ha_art_albums
+    id: ha_lib_0_4
+    entity_id: ${e_library}
+    attribute: radio_4
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[0][4] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_0_5
+    entity_id: ${e_library}
+    attribute: radio_5
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[0][5] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_0_6
+    entity_id: ${e_library}
+    attribute: radio_6
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[0][6] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_0_7
+    entity_id: ${e_library}
+    attribute: radio_7
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[0][7] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_0_8
+    entity_id: ${e_library}
+    attribute: radio_8
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[0][8] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_0_9
+    entity_id: ${e_library}
+    attribute: radio_9
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[0][9] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_0_10
+    entity_id: ${e_library}
+    attribute: radio_10
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[0][10] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_0_11
+    entity_id: ${e_library}
+    attribute: radio_11
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[0][11] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_0
+    entity_id: ${e_library}
+    attribute: album_0
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][0] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_1
+    entity_id: ${e_library}
+    attribute: album_1
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][1] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_2
+    entity_id: ${e_library}
+    attribute: album_2
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][2] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_3
+    entity_id: ${e_library}
+    attribute: album_3
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][3] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_4
+    entity_id: ${e_library}
+    attribute: album_4
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][4] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_5
+    entity_id: ${e_library}
+    attribute: album_5
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][5] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_6
+    entity_id: ${e_library}
+    attribute: album_6
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][6] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_7
+    entity_id: ${e_library}
+    attribute: album_7
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][7] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_8
+    entity_id: ${e_library}
+    attribute: album_8
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][8] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_9
+    entity_id: ${e_library}
+    attribute: album_9
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][9] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_10
+    entity_id: ${e_library}
+    attribute: album_10
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][10] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_1_11
+    entity_id: ${e_library}
+    attribute: album_11
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[1][11] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_0
+    entity_id: ${e_library}
+    attribute: artist_0
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][0] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_1
+    entity_id: ${e_library}
+    attribute: artist_1
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][1] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_2
+    entity_id: ${e_library}
+    attribute: artist_2
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][2] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_3
+    entity_id: ${e_library}
+    attribute: artist_3
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][3] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_4
+    entity_id: ${e_library}
+    attribute: artist_4
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][4] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_5
+    entity_id: ${e_library}
+    attribute: artist_5
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][5] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_6
+    entity_id: ${e_library}
+    attribute: artist_6
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][6] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_7
+    entity_id: ${e_library}
+    attribute: artist_7
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][7] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_8
+    entity_id: ${e_library}
+    attribute: artist_8
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][8] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_9
+    entity_id: ${e_library}
+    attribute: artist_9
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][9] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_10
+    entity_id: ${e_library}
+    attribute: artist_10
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][10] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_2_11
+    entity_id: ${e_library}
+    attribute: artist_11
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[2][11] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_0
+    entity_id: ${e_library}
+    attribute: playlist_0
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][0] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_1
+    entity_id: ${e_library}
+    attribute: playlist_1
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][1] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_2
+    entity_id: ${e_library}
+    attribute: playlist_2
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][2] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_3
+    entity_id: ${e_library}
+    attribute: playlist_3
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][3] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_4
+    entity_id: ${e_library}
+    attribute: playlist_4
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][4] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_5
+    entity_id: ${e_library}
+    attribute: playlist_5
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][5] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_6
+    entity_id: ${e_library}
+    attribute: playlist_6
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][6] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_7
+    entity_id: ${e_library}
+    attribute: playlist_7
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][7] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_8
+    entity_id: ${e_library}
+    attribute: playlist_8
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][8] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_9
+    entity_id: ${e_library}
+    attribute: playlist_9
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][9] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_10
+    entity_id: ${e_library}
+    attribute: playlist_10
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][10] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_3_11
+    entity_id: ${e_library}
+    attribute: playlist_11
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[3][11] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_0
     entity_id: ${e_artist}
-    attribute: albums
+    attribute: album_0
     internal: true
     on_value:
-      - lambda: 'tab5::lib_data[4] = x;'
-      - script.execute: lib_render
+      - lambda: 'tab5::lib_item[4][0] = x;'
+      - script.execute: lib_render_soon
   - platform: homeassistant
-    id: ha_art_tracks
+    id: ha_lib_4_1
     entity_id: ${e_artist}
-    attribute: tracks
+    attribute: album_1
     internal: true
     on_value:
-      - lambda: 'tab5::lib_data[5] = x;'
-      - script.execute: lib_render
+      - lambda: 'tab5::lib_item[4][1] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_2
+    entity_id: ${e_artist}
+    attribute: album_2
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[4][2] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_3
+    entity_id: ${e_artist}
+    attribute: album_3
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[4][3] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_4
+    entity_id: ${e_artist}
+    attribute: album_4
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[4][4] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_5
+    entity_id: ${e_artist}
+    attribute: album_5
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[4][5] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_6
+    entity_id: ${e_artist}
+    attribute: album_6
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[4][6] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_7
+    entity_id: ${e_artist}
+    attribute: album_7
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[4][7] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_8
+    entity_id: ${e_artist}
+    attribute: album_8
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[4][8] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_9
+    entity_id: ${e_artist}
+    attribute: album_9
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[4][9] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_10
+    entity_id: ${e_artist}
+    attribute: album_10
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[4][10] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_4_11
+    entity_id: ${e_artist}
+    attribute: album_11
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[4][11] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_0
+    entity_id: ${e_artist}
+    attribute: track_0
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][0] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_1
+    entity_id: ${e_artist}
+    attribute: track_1
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][1] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_2
+    entity_id: ${e_artist}
+    attribute: track_2
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][2] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_3
+    entity_id: ${e_artist}
+    attribute: track_3
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][3] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_4
+    entity_id: ${e_artist}
+    attribute: track_4
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][4] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_5
+    entity_id: ${e_artist}
+    attribute: track_5
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][5] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_6
+    entity_id: ${e_artist}
+    attribute: track_6
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][6] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_7
+    entity_id: ${e_artist}
+    attribute: track_7
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][7] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_8
+    entity_id: ${e_artist}
+    attribute: track_8
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][8] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_9
+    entity_id: ${e_artist}
+    attribute: track_9
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][9] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_10
+    entity_id: ${e_artist}
+    attribute: track_10
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][10] = x;'
+      - script.execute: lib_render_soon
+  - platform: homeassistant
+    id: ha_lib_5_11
+    entity_id: ${e_artist}
+    attribute: track_11
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_item[5][11] = x;'
+      - script.execute: lib_render_soon
   - platform: homeassistant          # 每次搜尋完都會變，用來結束「載入中」
     id: ha_art_ts
     entity_id: ${e_artist}
@@ -65,9 +585,16 @@ text_sensor:
     internal: true
     on_value:
       - lambda: 'tab5::lib_loading = false; tab5::lib_timeout = false;'
-      - script.execute: lib_render
+      - script.execute: lib_render_soon
 
 script:
+  # 一次會進來好幾十個屬性，等 80 毫秒沒有新的才重畫一次
+  - id: lib_render_soon
+    mode: restart
+    then:
+      - delay: 80ms
+      - script.execute: lib_render
+
   - id: lib_render
     then:
       - lambda: |-
@@ -99,24 +626,26 @@ script:
           lv_obj_t *sub[12] = {id(lb_s0), id(lb_s1), id(lb_s2), id(lb_s3), id(lb_s4), id(lb_s5), id(lb_s6), id(lb_s7), id(lb_s8), id(lb_s9), id(lb_s10), id(lb_s11)};
           std::vector<std::string> items;
           if (!(detail && tab5::lib_loading))
-            for (auto &it : tab5::split(tab5::lib_data[tab], ';'))
+            for (auto &it : tab5::lib_item[tab])
               if (!it.empty()) items.push_back(it);
           for (int i = 0; i < 12; i++) {
-            if (i >= (int) items.size()) { lv_obj_add_flag(btn[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            if (i >= (int) items.size()) {
+              lv_obj_add_flag(btn[i], LV_OBJ_FLAG_HIDDEN);
+              tab5::tile_want[i] = "";
+              continue;
+            }
             lv_obj_remove_flag(btn[i], LV_OBJ_FLAG_HIDDEN);
             auto f = tab5::split(items[i], '|');
+            tab5::tile_want[i] = f.size() > 2 ? f[2] : "";
             const std::string &n = f[0];
             std::string s = f.size() > 1 && !f[1].empty() ? f[1] : KIND[tab];
             lv_label_set_text(name[i], n.c_str());
             lv_label_set_text(sub[i], s.c_str());
             lv_label_set_text(mark[i], tab5::first_char(n).c_str());
             lv_obj_set_style_bg_color(cov[i], lv_color_hex(COLORS[std::hash<std::string>{}(n) % 8]), 0);
-            bool round = tab == 2;                       // 歌手用圓形
-            lv_obj_set_width(cov[i], round ? 150 : 170);
-            lv_obj_set_x(cov[i], round ? 10 : 0);
-            lv_obj_set_style_radius(cov[i], round ? 75 : 18, 0);
+            lv_obj_set_style_radius(cov[i], tab == 2 ? 85 : 18, 0);    // 歌手用圓形
           }
-          ESP_LOGI("library", "render tab %d: %d items", tab, (int) items.size());
+          ESP_LOGD("library", "render tab %d: %d items", tab, (int) items.size());
           if (detail && tab5::lib_loading)
             lv_label_set_text(id(lb_empty), "載入中…");
           else if (detail && tab5::lib_timeout)
@@ -127,6 +656,7 @@ script:
             lv_label_set_text(id(lb_empty), "這一類還沒有東西。\n在 Music Assistant 把喜歡的項目加入最愛（星號），幾分鐘後就會出現在這裡。");
           if (items.empty()) lv_obj_remove_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(lb_empty), LV_OBJ_FLAG_HIDDEN);
+      - script.execute: tile_load          # 縮圖：packages/tiles.yaml（實機）或 preview/tiles-host.yaml
 
   - id: lib_tab_set
     parameters:
@@ -142,8 +672,12 @@ script:
       idx: int
     then:
       - lambda: |-
-          auto items = tab5::split(tab5::lib_data[2], ';');
+          std::vector<std::string> items;
+          for (auto &it : tab5::lib_item[2])
+            if (!it.empty()) items.push_back(it);
           tab5::lib_artist = idx < (int) items.size() ? tab5::split(items[idx], '|')[0] : "";
+          for (auto &it : tab5::lib_item[4]) it.clear();      // 上一位歌手的清單先清掉
+          for (auto &it : tab5::lib_item[5]) it.clear();
           tab5::lib_loading = true;
           tab5::lib_timeout = false;
           tab5::lib_tab = 4;
@@ -342,7 +876,7 @@ lvgl:
             x: 128
             y: 168
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -362,22 +896,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m0, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n0, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s0, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i0, src: tile_0, align: CENTER, hidden: true }
+              - label: { id: lb_n0, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s0, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b1
             hidden: true
             x: 318
             y: 168
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -397,22 +933,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m1, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n1, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s1, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i1, src: tile_1, align: CENTER, hidden: true }
+              - label: { id: lb_n1, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s1, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b2
             hidden: true
             x: 508
             y: 168
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -432,22 +970,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m2, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n2, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s2, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i2, src: tile_2, align: CENTER, hidden: true }
+              - label: { id: lb_n2, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s2, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b3
             hidden: true
             x: 698
             y: 168
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -467,22 +1007,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m3, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n3, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s3, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i3, src: tile_3, align: CENTER, hidden: true }
+              - label: { id: lb_n3, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s3, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b4
             hidden: true
             x: 888
             y: 168
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -502,22 +1044,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m4, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n4, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s4, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i4, src: tile_4, align: CENTER, hidden: true }
+              - label: { id: lb_n4, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s4, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b5
             hidden: true
             x: 1078
             y: 168
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -537,22 +1081,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m5, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n5, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s5, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i5, src: tile_5, align: CENTER, hidden: true }
+              - label: { id: lb_n5, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s5, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b6
             hidden: true
             x: 128
-            y: 394
+            y: 414
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -572,22 +1118,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m6, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n6, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s6, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i6, src: tile_6, align: CENTER, hidden: true }
+              - label: { id: lb_n6, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s6, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b7
             hidden: true
             x: 318
-            y: 394
+            y: 414
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -607,22 +1155,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m7, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n7, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s7, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i7, src: tile_7, align: CENTER, hidden: true }
+              - label: { id: lb_n7, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s7, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b8
             hidden: true
             x: 508
-            y: 394
+            y: 414
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -642,22 +1192,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m8, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n8, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s8, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i8, src: tile_8, align: CENTER, hidden: true }
+              - label: { id: lb_n8, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s8, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b9
             hidden: true
             x: 698
-            y: 394
+            y: 414
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -677,22 +1229,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m9, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n9, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s9, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i9, src: tile_9, align: CENTER, hidden: true }
+              - label: { id: lb_n9, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s9, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b10
             hidden: true
             x: 888
-            y: 394
+            y: 414
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -712,22 +1266,24 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m10, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n10, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s10, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i10, src: tile_10, align: CENTER, hidden: true }
+              - label: { id: lb_n10, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s10, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
         - button:
             id: lb_b11
             hidden: true
             x: 1078
-            y: 394
+            y: 414
             width: 170
-            height: 214
+            height: 234
             bg_opa: TRANSP
             on_click:
               - if:
@@ -747,12 +1303,14 @@ lvgl:
                   x: 0
                   y: 0
                   width: 170
-                  height: 150
+                  height: 170
                   radius: 18
                   pad_all: 0
                   scrollable: false
                   clickable: false
+                  clip_corner: true
                   widgets:
                     - label: { id: lb_m11, text: "", text_font: f36, align: CENTER, text_color: 0xE8EBF0 }
-              - label: { id: lb_n11, text: "", text_font: f20, x: 0, y: 158, width: 170, height: 28, long_mode: DOT }
-              - label: { id: lb_s11, text: "", x: 0, y: 188, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }
+                    - image: { id: lb_i11, src: tile_11, align: CENTER, hidden: true }
+              - label: { id: lb_n11, text: "", text_font: f20, x: 0, y: 178, width: 170, height: 28, long_mode: DOT }
+              - label: { id: lb_s11, text: "", x: 0, y: 208, width: 170, height: 26, long_mode: DOT, text_color: "${c_text2}" }

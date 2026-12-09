@@ -75,8 +75,8 @@ inline std::vector<std::string> split(const std::string &s, char sep) {
   return out;
 }
 
-// 音樂庫：各類的「名稱|副標;…」（0 電台、1 專輯、2 歌手、3 播放清單、4 歌手的專輯、5 歌手的歌曲）
-inline std::string lib_data[6];
+// 音樂庫：每類 12 格「名稱|副標|縮圖網址」（0 電台、1 專輯、2 歌手、3 播放清單、4 歌手的專輯、5 歌手的歌曲）
+inline std::string lib_item[6][12];
 inline int lib_tab = 0;
 inline std::string lib_artist;        // 歌手頁的歌手名字
 inline bool lib_loading = false;      // 歌手頁等 HA 搜尋中
@@ -90,6 +90,21 @@ inline std::string first_char(const std::string &s) {
   std::string out = s.substr(0, n);
   if (n == 1) out[0] = toupper(c);
   return out;
+}
+
+// 音樂庫縮圖的排隊狀態（packages/tiles.yaml）
+inline std::string tile_want[12];     // 畫面上這格要顯示的圖
+inline std::string tile_have[12];     // 這格已經載過的圖（成功或失敗）
+inline std::string tile_req[12];      // 正在下載的那張
+inline bool tile_ok[12] = {};         // tile_have 是不是成功載入
+inline int tile_busy = -1;            // 正在下載第幾格（-1 = 沒有）
+inline int tile_next = -1;
+inline uint32_t tile_since = 0;
+
+inline void tile_done(int i, bool ok) {
+  tile_have[i] = tile_req[i];
+  tile_ok[i] = ok;
+  if (tile_busy == i) tile_busy = -1;
 }
 
 }  // namespace tab5

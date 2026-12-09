@@ -1,4 +1,36 @@
-# 首頁：時鐘、天氣、正在播放、UPS、室內溫濕度、快速情境
+# 首頁：時鐘、天氣、正在播放、面板電池、室內溫濕度、快速情境
+script:
+  # Tab5 自己的電池（NP-F550，兩串鋰電 6.0–8.4 V）。amps > 0 是放電，< 0 是充電。
+  - id: show_battery
+    parameters:
+      volts: float
+      amps: float
+    then:
+      - lambda: |-
+          if (std::isnan(volts) || volts < 5.0f) {          // 沒裝電池
+            lv_label_set_text(id(hm_bat_pct), "—");
+            lv_label_set_text(id(hm_bat_volt), "");
+            lv_label_set_text(id(hm_bat_state), "沒有電池");
+            lv_obj_set_style_text_color(id(hm_bat_state), lv_color_hex(${c_text2}), 0);
+            lv_bar_set_value(id(hm_bat_bar), 0, LV_ANIM_OFF);
+            return;
+          }
+          // 電壓 → 電量（鋰電放電曲線的幾個點，中間用直線）
+          static const float V[] = {6.0f, 6.6f, 7.0f, 7.3f, 7.5f, 7.7f, 7.9f, 8.1f, 8.4f};
+          static const float P[] = {0, 5, 15, 30, 45, 60, 75, 90, 100};
+          float pct = volts <= V[0] ? 0 : 100;
+          for (int i = 1; i < 9 && volts > V[0]; i++)
+            if (volts <= V[i]) { pct = P[i - 1] + (P[i] - P[i - 1]) * (volts - V[i - 1]) / (V[i] - V[i - 1]); break; }
+          bool discharging = !std::isnan(amps) && amps > 0.03f;
+          bool charging = !std::isnan(amps) && amps < -0.03f;
+          lv_color_t c = lv_color_hex(discharging ? (pct < 20 ? ${c_warn} : ${c_text}) : ${c_ok});
+          lv_label_set_text(id(hm_bat_pct), str_sprintf("%.0f%%", pct).c_str());
+          lv_label_set_text(id(hm_bat_volt), str_sprintf("%.1f V", volts).c_str());
+          lv_label_set_text(id(hm_bat_state), discharging ? "使用電池" : charging ? "充電中" : "外接電源");
+          lv_obj_set_style_text_color(id(hm_bat_state), c, 0);
+          lv_bar_set_value(id(hm_bat_bar), (int) pct, LV_ANIM_OFF);
+          lv_obj_set_style_bg_color(id(hm_bat_bar), lv_color_hex(discharging && pct < 20 ? ${c_warn} : ${c_ok}), LV_PART_INDICATOR);
+
 lvgl:
   pages:
     - id: pg_home
@@ -108,7 +140,7 @@ lvgl:
                   widgets:
                     - label: { id: hm_np_pi, text: "\U000F040A", text_font: i32, align: CENTER, text_color: "${c_bg}" }
 
-        # ── UPS ──
+        # ── 面板電池（UPS 在系統頁和右上角）──
         - obj:
             styles: st_card
             scrollable: false
@@ -120,8 +152,8 @@ lvgl:
             on_click:
               - script.execute: { id: nav, page: 3 }
             widgets:
-              - label: { text: "UPS", styles: st_t2, x: 0, y: 0 }
-              - label: { id: hm_ups_state, text: "—", x: 0, y: 0, width: 244, text_align: RIGHT, text_color: "${c_ok}" }
+              - label: { text: "面板電池", styles: st_t2, x: 0, y: 0 }
+              - label: { id: hm_bat_state, text: "—", x: 0, y: 0, width: 244, text_align: RIGHT, text_color: "${c_ok}" }
               - obj:
                   styles: st_plain
                   x: 0
@@ -134,10 +166,10 @@ lvgl:
                     flex_align_cross: END
                     pad_column: 10
                   widgets:
-                    - label: { id: hm_ups_charge, text: "—", text_font: n44 }
-                    - label: { id: hm_ups_runtime, text: "", styles: st_t2, pad_bottom: 8 }
+                    - label: { id: hm_bat_pct, text: "—", text_font: n44 }
+                    - label: { id: hm_bat_volt, text: "", styles: st_t2, pad_bottom: 8 }
               - bar:
-                  id: hm_ups_bar
+                  id: hm_bat_bar
                   x: 0
                   y: 110
                   width: 244
