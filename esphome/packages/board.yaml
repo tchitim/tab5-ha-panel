@@ -104,6 +104,31 @@ esphome:
     - priority: 600
       then:
         - rx8130.read_time:
+    # Tab5 的 Wi-Fi 晶片（C6）出廠韌體是 esp_hosted 1.4.1，ESPHome 2026.11 的主機端是 3.1.0。
+    # 版本差太多會在開機後不久收不到封包（esphome#22896；2026.11.1 起有修，但更新 C6 才是根本）。
+    # 開機 15 秒後檢查：C6 不是 3.x 就用內建的那份更新它（走 P4↔C6 的線，不經過網路，約 1–2 分鐘）。
+    - priority: -200
+      then:
+        - delay: 15s
+        - update.check: c6_fw
+        - delay: 3s
+        - lambda: |-
+            ESP_LOGI("c6", "Coprocessor firmware: current %s, bundled %s",
+                     id(c6_fw).update_info.current_version.c_str(), id(c6_fw).update_info.latest_version.c_str());
+        - if:
+            condition:
+              lambda: 'return id(c6_fw).update_info.current_version.rfind("3.", 0) != 0;'
+            then:
+              - logger.log: { level: WARN, format: "Updating Wi-Fi coprocessor firmware, do not power off..." }
+              - update.perform: { id: c6_fw, force_update: true }
+
+update:
+  - platform: esp32_hosted
+    id: c6_fw
+    name: "WiFi Coprocessor Firmware"
+    type: embedded
+    url: https://esphome.github.io/esp-hosted-firmware/v3.1.0/network_adapter_esp32c6.bin
+    sha256: 4ac31b47eb3bf7e239e657173dcb317433a2cc7799a4ec518aeda9856d06d614
 
 output:
   - platform: ledc
