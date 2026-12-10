@@ -120,6 +120,18 @@ lvgl:
             height: 288
             widgets:
               - label: { text: "這台面板", text_font: f24, x: 0, y: 0 }
+              - button:
+                  x: 380
+                  y: -6
+                  width: 120
+                  height: 44
+                  radius: 22
+                  bg_color: ${c_warn_soft}
+                  on_click:
+                    - lvgl.widget.show: sy_off_scrim
+                  widgets:
+                    - label: { text: "\U000F0425", text_font: i24, align: LEFT_MID, x: 12, text_color: "${c_warn}" }
+                    - label: { text: "關機", align: LEFT_MID, x: 46, text_color: "${c_warn}" }
               - label: { text: "亮度", styles: st_t2, x: 0, y: 52 }
               - slider:
                   id: sy_bright
@@ -155,3 +167,58 @@ lvgl:
               - label: { id: sy_wifi, text: "—", x: 300, y: 156, width: 200, text_align: RIGHT }
               - label: { text: "IP 位址", styles: st_t2, x: 0, y: 204 }
               - label: { id: sy_ip, text: "—", x: 200, y: 204, width: 300, text_align: RIGHT }
+
+        # ── 關機確認（覆蓋層）──
+        - obj:
+            id: sy_off_scrim
+            styles: st_scrim
+            scrollable: false
+            x: 0
+            y: 0
+            width: 1280
+            height: 720
+            hidden: true
+            on_click:
+              - lvgl.widget.hide: sy_off_scrim
+            widgets:
+              - obj:
+                  styles: st_card
+                  scrollable: false
+                  align: CENTER
+                  width: 560
+                  height: 300
+                  radius: 32
+                  pad_all: 32
+                  border_width: 1
+                  border_color: ${c_line}
+                  clickable: true
+                  widgets:
+                    - label: { text: "要關掉這台面板嗎？", text_font: f28, x: 0, y: 0 }
+                    - label:
+                        text: "要再開機，按一下側面的電源鍵。\n插著 USB 時可能關不掉，請先拔掉。"
+                        styles: st_t2
+                        x: 0
+                        y: 56
+                        width: 496
+                    - button:
+                        x: 0
+                        y: 160
+                        width: 236
+                        height: 64
+                        radius: 20
+                        on_click:
+                          - lvgl.widget.hide: sy_off_scrim
+                        widgets:
+                          - label: { text: "取消", text_font: f24, align: CENTER }
+                    - button:
+                        x: 260
+                        y: 160
+                        width: 236
+                        height: 64
+                        radius: 20
+                        bg_color: ${c_warn}
+                        on_click:
+                          - lvgl.widget.hide: sy_off_scrim
+                          - script.execute: tab5_power_off
+                        widgets:
+                          - label: { text: "關機", text_font: f24, align: CENTER, text_color: "${c_bg}" }

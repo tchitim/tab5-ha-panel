@@ -163,6 +163,11 @@ switch:
     pin: { pi4ioe5v6408: pi4ioe1, number: 2 }
     restore_mode: RESTORE_DEFAULT_ON
   - platform: gpio
+    id: power_off_pulse          # PWROFF_PULSE：拉高就切斷電源（等於連按兩下電源鍵）
+    pin: { pi4ioe5v6408: pi4ioe2, number: 4 }
+    restore_mode: ALWAYS_OFF
+    internal: true
+  - platform: gpio
     id: charge_enable
     name: "Battery Charging"
     pin: { pi4ioe5v6408: pi4ioe2, number: 7 }
@@ -200,3 +205,28 @@ sensor:
 button:
   - platform: restart
     name: "Restart"
+  - platform: template
+    name: "Power Off"
+    icon: mdi:power
+    on_press:
+      - script.execute: tab5_power_off
+
+# ── 關機 ──
+# 系統頁的「關機」鍵和 HA 的 Power Off 按鈕都走這裡。要再開機：按一下側面電源鍵。
+# 插著 USB 供電時電源 IC 可能又把它叫醒，要完全關機請先拔掉 USB。
+script:
+  - id: tab5_power_off
+    mode: single
+    then:
+      - logger.log: { level: WARN, format: "Powering off" }
+      - light.turn_off: { id: backlight, transition_length: 0s }
+      - delay: 300ms
+      - switch.turn_on: power_off_pulse
+      - delay: 1s
+      - switch.turn_off: power_off_pulse
+      - delay: 500ms
+      - switch.turn_on: power_off_pulse
+      - delay: 2s
+      # 還活著代表電源沒切斷（多半是插著 USB）：亮回螢幕，不要卡在黑畫面
+      - switch.turn_off: power_off_pulse
+      - light.turn_on: backlight
