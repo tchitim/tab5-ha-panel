@@ -22,6 +22,9 @@ substitutions:
   e_ups_on_battery: binary_sensor.ups_ting_dian_zhong
   e_ups_replace: binary_sensor.ups_xu_yao_huan_dian_chi
 
+  # 廚房喇叭電量（ha/packages/kitchen_speaker.yaml）
+  e_kitchen_batt: sensor.kitchen_speaker_battery
+
   # 網路（network.yaml）
   e_net_down: sensor.wang_lu_xia_zai_su_lu
   e_net_up: sensor.wang_lu_shang_chuan_su_lu

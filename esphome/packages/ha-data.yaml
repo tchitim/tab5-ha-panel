@@ -17,6 +17,23 @@ globals:
   - { id: w_temp, type: float, initial_value: "NAN" }
 
 text_sensor:
+  # ── 廚房喇叭電量（主頁面板電池卡下方）──
+  - platform: homeassistant
+    id: ha_kitchen_batt
+    entity_id: ${e_kitchen_batt}
+    internal: true
+    on_value:
+      - lambda: |-
+          char *end;
+          float v = strtof(x.c_str(), &end);
+          if (x.empty() || end == x.c_str()) {
+            lv_label_set_text(id(hm_kb), "廚房喇叭  離線");
+            lv_obj_set_style_text_color(id(hm_kb), lv_color_hex(${c_text2}), 0);
+          } else {
+            lv_label_set_text(id(hm_kb), str_sprintf("廚房喇叭  %.0f%%", v).c_str());
+            lv_obj_set_style_text_color(id(hm_kb), lv_color_hex(v < 20 ? ${c_warn} : ${c_text2}), 0);
+          }
+
   # ── 音樂 ──
   - platform: homeassistant
     id: ha_m_state

@@ -171,13 +171,14 @@ lvgl:
               - bar:
                   id: hm_bat_bar
                   x: 0
-                  y: 110
+                  y: 96
                   width: 244
                   height: 10
                   min_value: 0
                   max_value: 100
                   value: 0
                   indicator: { bg_color: "${c_ok}" }
+              - label: { id: hm_kb, text: "廚房喇叭  —", styles: st_t2, x: 0, y: 112 }
 
         # ── 室內 ──
         - obj:
