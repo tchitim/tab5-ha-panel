@@ -13,47 +13,47 @@ template:
         icon: mdi:music
         state: >
           {% set out = states('input_select.radio_output') %}
-          {% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭']
-                     else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭'
+          {% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房']
+                     else 'media_player.kitchen' if out == '廚房'
                      else 'media_player.living_room_q_series_soundbar' %}
           {{ states(p) }}
         # 每個屬性都先算出主要播放器 p（同一段邏輯，HA 範本不能共用變數）
         attributes:
           player: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {{ p }}
           title: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {{ state_attr(p, 'media_title') or '' }}
           artist: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {{ state_attr(p, 'media_artist') or '' }}
           album: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {{ state_attr(p, 'media_album_name') or '' }}
           source: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {% set app = state_attr(p, 'app_name') %}{{ 'Music Assistant' ~ (' · ' ~ app if app else '') }}
           position: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {{ state_attr(p, 'media_position') }}
           duration: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {{ state_attr(p, 'media_duration') }}
           pos_ts: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {% set t = state_attr(p, 'media_position_updated_at') %}{{ as_timestamp(t) if t else none }}
           volume: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {{ state_attr(p, 'volume_level') }}
           shuffle: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {{ state_attr(p, 'shuffle') | default(false) }}
           repeat: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {{ state_attr(p, 'repeat') or 'off' }}
           cover: >-
-            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+小喇叭'] else 'media_player.lan_ya_xiao_la_ba_2' if out == '藍牙小喇叭' else 'media_player.living_room_q_series_soundbar' %}
+            {% set out = states('input_select.radio_output') %}{% set p = 'media_player.study_hifi' if out in ['書房', '書房+廚房'] else 'media_player.kitchen' if out == '廚房' else 'media_player.living_room_q_series_soundbar' %}
             {% set loc = state_attr(p, 'entity_picture_local') or state_attr(p, 'entity_picture') or '' %}{{ ('http://192.168.88.3:8123' ~ loc) if loc.startswith('/') else loc }}
 
   # ── 五天預報：每 30 分鐘問一次天氣實體 ──
@@ -349,12 +349,12 @@ script:
       out: "{{ states('input_select.radio_output') }}"
       soundbar: media_player.living_room_q_series_soundbar
       study: media_player.study_hifi
-      bt: media_player.lan_ya_xiao_la_ba_2
+      bt: media_player.kitchen          # 廚房的 AIDU AY860（Linkplay，AirPlay）
       targets: >
         {% set m = {
-          '客廳聲霸': [soundbar], '書房': [study], '藍牙小喇叭': [bt],
-          '客廳+書房': [soundbar, study], '客廳+小喇叭': [soundbar, bt],
-          '書房+小喇叭': [study, bt], '全部': [soundbar, study, bt] } %}
+          '客廳聲霸': [soundbar], '書房': [study], '廚房': [bt],
+          '客廳+書房': [soundbar, study], '客廳+廚房': [soundbar, bt],
+          '書房+廚房': [study, bt], '全部': [soundbar, study, bt] } %}
         {{ m.get(out, [soundbar]) }}
       main: "{{ targets[0] }}"
     sequence:

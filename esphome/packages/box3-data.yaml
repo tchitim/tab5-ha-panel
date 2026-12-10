@@ -87,7 +87,7 @@ text_sensor:
           lv_label_set_text(id(bx_m_out), x.c_str());
           lv_label_set_text(id(bx_c_out), x.c_str());
           lv_obj_t *b[7] = {id(bx_o1), id(bx_o2), id(bx_o3), id(bx_o4), id(bx_o5), id(bx_o6), id(bx_o7)};
-          const char *n[7] = {"客廳聲霸", "書房", "藍牙小喇叭", "客廳+書房", "客廳+小喇叭", "書房+小喇叭", "全部"};
+          const char *n[7] = {"客廳聲霸", "書房", "廚房", "客廳+書房", "客廳+廚房", "書房+廚房", "全部"};
           for (int i = 0; i < 7; i++) {
             bool on = (x == n[i]);
             lv_obj_set_style_border_color(b[i], lv_color_hex(on ? ${c_accent} : ${c_line}), 0);

@@ -83,7 +83,7 @@ text_sensor:
           lv_label_set_text(id(hm_np_src), s.c_str());
           // 播放到：目前的選項加框
           lv_obj_t *b[7] = {id(op_1), id(op_2), id(op_3), id(op_4), id(op_5), id(op_6), id(op_7)};
-          const char *names[7] = {"客廳聲霸", "書房", "藍牙小喇叭", "客廳+書房", "客廳+小喇叭", "書房+小喇叭", "全部"};
+          const char *names[7] = {"客廳聲霸", "書房", "廚房", "客廳+書房", "客廳+廚房", "書房+廚房", "全部"};
           for (int i = 0; i < 7; i++) {
             bool on = (x == names[i]);
             lv_obj_set_style_border_color(b[i], lv_color_hex(on ? ${c_accent} : ${c_line}), 0);

@@ -302,11 +302,11 @@ lvgl:
                       id: op_3
                       x: 602
                       on_click:
-                        - script.execute: { id: pick_output, option: "藍牙小喇叭" }
+                        - script.execute: { id: pick_output, option: "廚房" }
                       widgets:
                         - label: { text: "\U000F04C3", text_font: i32, align: LEFT_MID, x: 8 }
-                        - label: { text: "藍牙小喇叭", text_font: f24, x: 56, y: 14 }
-                        - label: { text: "廚房 · Pi 4", styles: st_t2, x: 56, y: 48 }
+                        - label: { text: "廚房", text_font: f24, x: 56, y: 14 }
+                        - label: { text: "AIDU AY860 · Wi-Fi", styles: st_t2, x: 56, y: 48 }
                   - label: { text: "同步播放", styles: st_t2, x: 0, y: 248 }
                   - button:
                       <<: *op_btn
@@ -324,10 +324,10 @@ lvgl:
                       x: 301
                       y: 280
                       on_click:
-                        - script.execute: { id: pick_output, option: "客廳+小喇叭" }
+                        - script.execute: { id: pick_output, option: "客廳+廚房" }
                       widgets:
                         - label: { text: "\U000F0D38", text_font: i32, align: LEFT_MID, x: 8 }
-                        - label: { text: "客廳＋小喇叭", text_font: f24, x: 56, y: 14 }
+                        - label: { text: "客廳＋廚房", text_font: f24, x: 56, y: 14 }
                         - label: { text: "2 個空間", styles: st_t2, x: 56, y: 48 }
                   - button:
                       <<: *op_btn
@@ -335,10 +335,10 @@ lvgl:
                       x: 602
                       y: 280
                       on_click:
-                        - script.execute: { id: pick_output, option: "書房+小喇叭" }
+                        - script.execute: { id: pick_output, option: "書房+廚房" }
                       widgets:
                         - label: { text: "\U000F0D38", text_font: i32, align: LEFT_MID, x: 8 }
-                        - label: { text: "書房＋小喇叭", text_font: f24, x: 56, y: 14 }
+                        - label: { text: "書房＋廚房", text_font: f24, x: 56, y: 14 }
                         - label: { text: "2 個空間", styles: st_t2, x: 56, y: 48 }
                   - button:
                       <<: *op_btn
@@ -352,7 +352,7 @@ lvgl:
                       widgets:
                         - label: { text: "\U000F02DC", text_font: i32, align: LEFT_MID, x: 8 }
                         - label: { text: "全部", text_font: f24, x: 56, y: 10 }
-                        - label: { text: "客廳聲霸、書房、藍牙小喇叭同步", styles: st_t2, x: 56, y: 44 }
+                        - label: { text: "客廳聲霸、書房、廚房同步", styles: st_t2, x: 56, y: 44 }
 
       # ── 語音助理（覆蓋層） ──────────────────────────────────
       - obj:

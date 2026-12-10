@@ -702,10 +702,10 @@ lvgl:
             <<: *bx_o
             id: bx_o3
             y: 90
-            on_click: [ script.execute: { id: bx_pick, option: "藍牙小喇叭" } ]
+            on_click: [ script.execute: { id: bx_pick, option: "廚房" } ]
             widgets:
               - label: { text: "\U000F04C3", text_font: bxi20, align: LEFT_MID, x: 8, text_color: "${c_text2}" }
-              - label: { text: "藍牙小喇叭", text_font: bxt16, align: LEFT_MID, x: 34 }
+              - label: { text: "廚房", text_font: bxt16, align: LEFT_MID, x: 34 }
         - button:
             <<: *bx_o
             id: bx_o4
@@ -719,19 +719,19 @@ lvgl:
             <<: *bx_o
             id: bx_o5
             y: 138
-            on_click: [ script.execute: { id: bx_pick, option: "客廳+小喇叭" } ]
+            on_click: [ script.execute: { id: bx_pick, option: "客廳+廚房" } ]
             widgets:
               - label: { text: "\U000F0D38", text_font: bxi20, align: LEFT_MID, x: 8, text_color: "${c_text2}" }
-              - label: { text: "客廳＋小喇叭", text_font: bxt16, align: LEFT_MID, x: 34 }
+              - label: { text: "客廳＋廚房", text_font: bxt16, align: LEFT_MID, x: 34 }
         - button:
             <<: *bx_o
             id: bx_o6
             x: 163
             y: 138
-            on_click: [ script.execute: { id: bx_pick, option: "書房+小喇叭" } ]
+            on_click: [ script.execute: { id: bx_pick, option: "書房+廚房" } ]
             widgets:
               - label: { text: "\U000F0D38", text_font: bxi20, align: LEFT_MID, x: 8, text_color: "${c_text2}" }
-              - label: { text: "書房＋小喇叭", text_font: bxt16, align: LEFT_MID, x: 34 }
+              - label: { text: "書房＋廚房", text_font: bxt16, align: LEFT_MID, x: 34 }
         - button:
             <<: *bx_o
             id: bx_o7
