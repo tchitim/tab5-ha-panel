@@ -1,0 +1,135 @@
+# 讓語音助理、Tab5 音樂庫透過 Music Assistant 點播任何音樂
+# 安裝：複製到 /opt/hass/config/packages/music_voice.yaml，重新啟動 HA。
+# 記得把 script.play_music 在 Settings → Voice assistants → Expose 打開。
+# 喇叭對應和 radio_output.yaml 一樣（書房單獨播用 squeezelite，和別的房間一起播用 AirPlay）。
+script:
+  play_music:
+    alias: 播放音樂
+    icon: mdi:music
+    description: >-
+      Play or stop music with Music Assistant (Spotify, internet radio, local library).
+      Use this whenever the user asks to play a song, album, artist, playlist, genre or radio station,
+      or to stop the music. Translate the request into media_type + media_id.
+      For "play some <artist>" or a style/mood use media_type artist with radio_mode true,
+      or media_type playlist with a fitting playlist name.
+      Only set location when the user names a room; otherwise leave it empty to use the current location.
+      Locations: 客廳聲霸 (living room soundbar), 書房 (study hi-fi), 廚房 (kitchen speaker),
+      客廳+書房, 客廳+廚房, 書房+廚房 (two rooms together, in sync), 全部 (everywhere, in sync).
+    mode: queued
+    max: 5
+    fields:
+      action:
+        description: "play (default) or stop"
+        example: play
+        selector:
+          select:
+            options: [play, stop]
+      media_type:
+        description: "track, album, artist, playlist or radio"
+        example: artist
+        selector:
+          select:
+            options: [track, album, artist, playlist, radio]
+      media_id:
+        description: "Name of the track/album/artist/playlist/radio station, e.g. 'Lisa Ono', 'Bossa Nova', 'ICRT'"
+        example: Lisa Ono
+        selector:
+          text:
+      artist:
+        description: "Artist name to narrow down a track or album search (optional)"
+        selector:
+          text:
+      album:
+        description: "Album name to narrow down a track search (optional)"
+        selector:
+          text:
+      radio_mode:
+        description: "true = keep playing similar music after this item (good for artist or 'something like X')"
+        selector:
+          boolean:
+      location:
+        description: "One of: 客廳聲霸, 書房, 廚房, 客廳+書房, 客廳+廚房, 書房+廚房, 全部. Empty = current location."
+        selector:
+          select:
+            options: [客廳聲霸, 書房, 廚房, 客廳+書房, 客廳+廚房, 書房+廚房, 全部]
+    sequence:
+      - variables:
+          sb: media_player.living_room_q_series_soundbar
+          study: media_player.study_hifi
+          study_ap: media_player.mpd_192_168_88_47
+          kitchen: media_player.kitchen
+          all_players: "{{ [sb, study, study_ap, kitchen] }}"
+          groups: >
+            {{ {
+              '客廳聲霸': [sb], '書房': [study], '廚房': [kitchen],
+              '客廳+書房': [sb, study_ap], '客廳+廚房': [sb, kitchen],
+              '書房+廚房': [kitchen, study_ap], '全部': [sb, study_ap, kitchen] } }}
+      - variables:
+          loc: >
+            {{ location if location is defined and location in groups else states('input_select.radio_output') }}
+          targets: "{{ groups.get(loc, [sb]) }}"
+          primary: "{{ targets[0] }}"
+          act: "{{ action if action is defined and action else 'play' }}"
+      # 停止
+      - if:
+          - condition: template
+            value_template: "{{ act == 'stop' }}"
+        then:
+          - action: media_player.media_stop
+            target:
+              entity_id: "{{ primary }}"
+            continue_on_error: true
+          - stop: 已停止播放
+      # 更新「播放位置」選單（先暫停「跟著走」，避免它去搬舊的音樂）
+      - if:
+          - condition: template
+            value_template: "{{ loc != states('input_select.radio_output') }}"
+        then:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.music_follow_hold }
+          - action: input_select.select_option
+            target: { entity_id: input_select.radio_output }
+            data: { option: "{{ loc }}" }
+          - delay: 1
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.music_follow_hold }
+      # 要在書房單獨播：先讓書房的 AirPlay 退出群組，等它放開 DAC
+      - if:
+          - condition: template
+            value_template: "{{ primary == study and states(study_ap) in ['playing', 'paused'] }}"
+        then:
+          - action: media_player.unjoin
+            target:
+              entity_id: "{{ study_ap }}"
+            continue_on_error: true
+          - delay: 3
+      # 依位置重組群組（主喇叭 + 同步成員；書房換身分也在這裡處理）
+      - action: script.music_group_apply
+        data:
+          output: "{{ loc }}"
+      # 不在這次位置裡、還在播的，停掉
+      - variables:
+          to_stop: >
+            {{ all_players | reject('in', targets) | select('is_state', ['playing', 'paused']) | list }}
+      - if:
+          - condition: template
+            value_template: "{{ to_stop | count > 0 }}"
+        then:
+          - action: media_player.media_stop
+            target:
+              entity_id: "{{ to_stop }}"
+            continue_on_error: true
+      # 播放（只帶有填的欄位）
+      - variables:
+          pdata: >
+            {% set d = {'media_id': media_id,
+                        'media_type': media_type if media_type is defined and media_type else 'track',
+                        'radio_mode': radio_mode if radio_mode is defined else false,
+                        'enqueue': 'replace'} %}
+            {% if artist is defined and artist %}{% set d = dict(d, artist=artist) %}{% endif %}
+            {% if album is defined and album %}{% set d = dict(d, album=album) %}{% endif %}
+            {{ d }}
+      - action: music_assistant.play_media
+        target:
+          entity_id: "{{ primary }}"
+        data: "{{ pdata }}"

@@ -1,0 +1,181 @@
+# 播放位置：決定音樂在哪裡播。播什麼由 Music Assistant / Tab5 / 語音決定。
+# 安裝：複製到 /opt/hass/config/packages/radio_output.yaml，重新啟動 HA。
+#
+# 喇叭（都是 Music Assistant 的播放器）：
+#   客廳聲霸  media_player.living_room_q_series_soundbar   AirPlay
+#   廚房      media_player.kitchen                         AIDU AY860，AirPlay
+#   書房      同一台 Pi、同一顆 DAC，有兩個身分：
+#             media_player.study_hifi          squeezelite —— 書房單獨播時用
+#             media_player.mpd_192_168_88_47   AirPlay（shairport-sync）—— 和別的房間同步時用
+#
+# squeezelite 和 AirPlay 的喇叭不能編成同步群組，所以組合裡的書房一律用 AirPlay 那個身分。
+# DAC 一次只能給一個程式用：換身分之前要先停掉另一個，等 3 秒讓它放開。
+# 每個組合的第一台是主喇叭（播放佇列在它身上）；書房的 AirPlay 不當主喇叭。
+
+input_select:
+  radio_output:
+    name: 播放位置
+    icon: mdi:speaker-multiple
+    options:
+      - 客廳聲霸
+      - 書房
+      - 廚房
+      - 客廳+書房
+      - 客廳+廚房
+      - 書房+廚房
+      - 全部
+
+input_boolean:
+  music_follow_hold:
+    name: 暫停音樂跟著走
+    icon: mdi:pause-octagon
+
+script:
+  # 依「播放位置」重組群組（主喇叭 + 同步成員）
+  music_group_apply:
+    alias: 音樂群組套用播放位置
+    mode: queued
+    fields:
+      output:
+        description: 播放位置（跟選單一樣）
+    sequence:
+      - variables: &players
+          sb: media_player.living_room_q_series_soundbar
+          study: media_player.study_hifi
+          study_ap: media_player.mpd_192_168_88_47
+          kitchen: media_player.kitchen
+          all_players: "{{ [sb, study, study_ap, kitchen] }}"
+          groups: >
+            {{ {
+              '客廳聲霸': [sb], '書房': [study], '廚房': [kitchen],
+              '客廳+書房': [sb, study_ap], '客廳+廚房': [sb, kitchen],
+              '書房+廚房': [kitchen, study_ap], '全部': [sb, study_ap, kitchen] } }}
+      - variables:
+          targets: "{{ groups.get(output, [sb]) }}"
+          primary: "{{ targets[0] }}"
+          extras: "{{ targets[1:] }}"
+          members: "{{ state_attr(primary, 'group_members') or [] }}"
+          # 已經在主喇叭群組裡、這次也還要留著的，不用動
+          keep: "{{ extras | select('in', members) | list }}"
+          to_unjoin: "{{ all_players | reject('eq', primary) | reject('in', keep) | list }}"
+          to_join: "{{ extras | reject('in', keep) | list }}"
+      # 先把不該在群組裡的拆出來（一台一台來，其中一台失敗不影響其他）
+      - repeat:
+          for_each: "{{ to_unjoin }}"
+          sequence:
+            - action: media_player.unjoin
+              target:
+                entity_id: "{{ repeat.item }}"
+              continue_on_error: true
+      # 書房要用 AirPlay：先停掉 squeezelite，等它放開 DAC
+      - if:
+          - condition: template
+            value_template: "{{ study_ap in to_join }}"
+        then:
+          - action: media_player.media_stop
+            target:
+              entity_id: "{{ study }}"
+            continue_on_error: true
+          - delay: 3
+      - if:
+          - condition: template
+            value_template: "{{ to_join | count > 0 }}"
+        then:
+          - action: media_player.join
+            target:
+              entity_id: "{{ primary }}"
+            data:
+              group_members: "{{ to_join }}"
+            continue_on_error: true
+
+  music_follow_output:
+    alias: 音樂移到播放位置
+    mode: restart
+    fields:
+      output:
+        description: 播放位置（跟選單一樣）
+    sequence:
+      - variables: *players
+      - variables:
+          targets: "{{ groups.get(output, [sb]) }}"
+          primary: "{{ targets[0] }}"
+          # 目前真的握著佇列在播的那台：跳過「跟著別人播」的群組成員（它自己的佇列是空的）
+          src: >
+            {% set ns = namespace(c=[]) %}
+            {% for st in ['playing', 'paused'] %}
+              {% for p in all_players %}
+                {% set gm = state_attr(p, 'group_members') or [] %}
+                {% if is_state(p, st) and (gm | count == 0 or gm[0] == p) %}
+                  {% set ns.c = ns.c + [p] %}
+                {% endif %}
+              {% endfor %}
+            {% endfor %}
+            {{ ns.c | first | default('') }}
+          src_members: "{{ (state_attr(src, 'group_members') or []) if src else [] }}"
+      # 1) 要換成書房單獨播：先讓書房的 AirPlay 退出群組，等它放開 DAC
+      - if:
+          - condition: template
+            value_template: >
+              {{ primary == study and (states(study_ap) in ['playing', 'paused'] or study_ap in src_members) }}
+        then:
+          - action: media_player.unjoin
+            target:
+              entity_id: "{{ study_ap }}"
+            continue_on_error: true
+          - delay: 3
+      # 2) 主喇叭不是目前在播的那台：把整個佇列（含進度）搬過去
+      - if:
+          - condition: template
+            value_template: "{{ src != '' and src != primary }}"
+        then:
+          # 新的主喇叭如果還是舊群組的成員，先退出來才接得了佇列
+          - if:
+              - condition: template
+                value_template: "{{ primary in src_members }}"
+            then:
+              - action: media_player.unjoin
+                target:
+                  entity_id: "{{ primary }}"
+                continue_on_error: true
+              - delay: 1
+          - action: music_assistant.transfer_queue
+            target:
+              entity_id: "{{ primary }}"
+            data:
+              source_player: "{{ src }}"
+              auto_play: true
+            continue_on_error: true
+          - delay: 2
+      # 3) 重組群組：其他位置加入主喇叭同步播放
+      - action: script.music_group_apply
+        data:
+          output: "{{ output }}"
+      # 4) 不在這次組合裡、還在播的，停掉
+      - delay: 1
+      - variables:
+          to_stop: >
+            {{ all_players | reject('in', targets) | select('is_state', ['playing', 'paused']) | list }}
+      - if:
+          - condition: template
+            value_template: "{{ to_stop | count > 0 }}"
+        then:
+          - action: media_player.media_stop
+            target:
+              entity_id: "{{ to_stop }}"
+            continue_on_error: true
+
+automation:
+  - id: music_follow_output
+    alias: 播放位置改變 → 音樂跟著走
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_select.radio_output
+    conditions:
+      - condition: state
+        entity_id: input_boolean.music_follow_hold
+        state: "off"
+    actions:
+      - action: script.music_follow_output
+        data:
+          output: "{{ trigger.to_state.state }}"
