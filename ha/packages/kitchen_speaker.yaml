@@ -1,0 +1,25 @@
+# 廚房 AIDU AY860 電量
+# 每分鐘用 UPnP 查一次（/config/scripts/ay860_battery.sh），不用 telnet。
+# 原廠韌體的 getStatusEx 每次被呼叫都會把電量清成 0，電池晶片每 5 秒才重寫，
+# 所以偶爾會讀到 0；讀到 0 時沿用上一次的值，避免電量跳來跳去。
+command_line:
+  - sensor:
+      name: 廚房喇叭電量
+      unique_id: kitchen_speaker_battery
+      command: sh /config/scripts/ay860_battery.sh 192.168.88.37
+      scan_interval: 60
+      command_timeout: 20
+      device_class: battery
+      state_class: measurement
+      unit_of_measurement: "%"
+      availability: "{{ value_json.pct is defined }}"
+      json_attributes:
+        - flag
+        - port
+      value_template: >-
+        {% set v = value_json.pct | default(0) %}
+        {% if v | int == 0 and this.state not in ['unknown', 'unavailable', none] %}
+          {{ this.state }}
+        {% else %}
+          {{ v | int }}
+        {% endif %}
