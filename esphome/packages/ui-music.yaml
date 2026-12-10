@@ -50,10 +50,10 @@ lvgl:
               - image: { id: mu_cover, src: cover_big, x: 0, y: 0, hidden: true }
 
         # 右欄 x 632..1248
-        - label: { id: mu_src, text: "", x: 632, y: 126, width: 616, long_mode: DOT, text_color: "${c_text2}" }
-        - label: { id: mu_title, text: "沒有在播放", text_font: f36, x: 632, y: 156, width: 616, long_mode: DOT }
-        - label: { id: mu_artist, text: "", text_font: f24, x: 632, y: 212, width: 616, long_mode: DOT }
-        - label: { id: mu_album, text: "", x: 632, y: 248, width: 616, long_mode: DOT, text_color: "${c_text2}" }
+        - label: { id: mu_src, text: "", x: 632, y: 126, width: 616, height: 28, long_mode: DOT, text_color: "${c_text2}" }
+        - label: { id: mu_title, text: "沒有在播放", text_font: f36, x: 632, y: 156, width: 616, height: 50, long_mode: DOT }
+        - label: { id: mu_artist, text: "", text_font: f24, x: 632, y: 212, width: 616, height: 34, long_mode: DOT }
+        - label: { id: mu_album, text: "", x: 632, y: 248, width: 616, height: 28, long_mode: DOT, text_color: "${c_text2}" }
 
         - bar:
             id: mu_prog

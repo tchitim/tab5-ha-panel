@@ -411,6 +411,7 @@ lvgl:
                       x: 280
                       y: 0
                       width: 620
+                      height: 34
                       text: ""
                       text_font: f24
                       text_color: ${c_text2}

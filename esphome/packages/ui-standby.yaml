@@ -10,4 +10,4 @@ lvgl:
         - label: { id: sd_weather, text: "", x: 72, y: 56, width: 1136, text_align: RIGHT, text_color: 0x7E8796 }
         - label: { id: sd_clock, text: "--:--", text_font: n120, x: 64, y: 230, text_color: 0xB9C1CD }
         - label: { id: sd_date, text: "", text_font: f24, x: 72, y: 380, text_color: 0xA3ACBA }
-        - label: { id: sd_music, text: "", x: 72, y: 636, width: 1136, long_mode: DOT, text_color: 0xA3ACBA }
+        - label: { id: sd_music, text: "", x: 72, y: 636, width: 1136, height: 28, long_mode: DOT, text_color: 0xA3ACBA }
