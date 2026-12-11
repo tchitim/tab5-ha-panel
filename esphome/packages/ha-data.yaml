@@ -3,6 +3,7 @@
 
 esphome:
   includes:
+    - tab5_s2t.h
     - tab5_ui.h
 
 globals:
@@ -58,6 +59,8 @@ text_sensor:
     entity_id: ${e_music}
     attribute: title
     internal: true
+    filters:
+      - lambda: 'return tab5::tc(x);'      # 簡體字換成繁體，不然字型沒有
     on_value:
       - lambda: |-
           id(m_title) = x;
@@ -69,6 +72,8 @@ text_sensor:
     entity_id: ${e_music}
     attribute: artist
     internal: true
+    filters:
+      - lambda: 'return tab5::tc(x);'      # 簡體字換成繁體，不然字型沒有
     on_value:
       - lambda: |-
           id(m_artist) = x;
@@ -80,6 +85,8 @@ text_sensor:
     entity_id: ${e_music}
     attribute: album
     internal: true
+    filters:
+      - lambda: 'return tab5::tc(x);'      # 簡體字換成繁體，不然字型沒有
     on_value:
       - lvgl.label.update: { id: mu_album, text: !lambda return x; }
   - platform: homeassistant
@@ -87,6 +94,8 @@ text_sensor:
     entity_id: ${e_music}
     attribute: source
     internal: true
+    filters:
+      - lambda: 'return tab5::tc(x);'      # 簡體字換成繁體，不然字型沒有
     on_value:
       - lvgl.label.update: { id: mu_src, text: !lambda return x; }
   - platform: homeassistant

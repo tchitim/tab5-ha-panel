@@ -5,8 +5,44 @@
 #include <cmath>
 #include <vector>
 #include <cctype>
+#include "tab5_s2t.h"
 
 namespace tab5 {
+
+// 簡體 → 繁體：把不是繁體常用字的簡體字換掉（對照表 tab5_s2t.h），其他原樣。
+// HA 傳來的歌名、歌手、專輯、語音辨識文字顯示前都過一次，不然會變成方框。
+// 有平假名 / 片假名的字串是日文，整串不動（日文的「数、来、国」不該變成舊字體）。
+inline std::string tc(const std::string &in) {
+  std::string out;
+  out.reserve(in.size());
+  size_t i = 0, n = in.size();
+  for (size_t k = 0; k + 2 < n; k++) {
+    unsigned char a = in[k], b = in[k + 1];
+    // U+3040–U+30FF = E3 81 80 … E3 83 BF
+    if (a == 0xE3 && b >= 0x81 && b <= 0x83) return in;
+  }
+  while (i < n) {
+    unsigned char c = in[i];
+    // 只處理 3 位元組的 UTF-8（U+0800–U+FFFF，中日文都在這裡）
+    if ((c & 0xF0) == 0xE0 && i + 2 < n) {
+      uint16_t cp = ((c & 0x0F) << 12) | ((in[i + 1] & 0x3F) << 6) | (in[i + 2] & 0x3F);
+      int lo = 0, hi = S2T_N - 1;
+      while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (S2T[mid][0] == cp) { cp = S2T[mid][1]; break; }
+        if (S2T[mid][0] < cp) lo = mid + 1; else hi = mid - 1;
+      }
+      out += (char) (0xE0 | (cp >> 12));
+      out += (char) (0x80 | ((cp >> 6) & 0x3F));
+      out += (char) (0x80 | (cp & 0x3F));
+      i += 3;
+    } else {
+      out += (char) c;
+      i++;
+    }
+  }
+  return out;
+}
 
 // HA 天氣狀態 → MDI 圖示
 inline const char *weather_icon(const std::string &c) {

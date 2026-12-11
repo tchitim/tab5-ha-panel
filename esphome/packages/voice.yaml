@@ -42,11 +42,11 @@ voice_assistant:
   on_stt_vad_end:
     - script.execute: { id: voice_overlay, state: "thinking", text: "" }
   on_stt_end:
-    - lvgl.label.update: { id: vo_heard, text: !lambda return x; }
+    - lvgl.label.update: { id: vo_heard, text: !lambda 'return tab5::tc(x);' }
   on_tts_start:
     - micro_wake_word.enable_model: stop
     - micro_wake_word.start:
-    - script.execute: { id: voice_overlay, state: "replying", text: !lambda return x; }
+    - script.execute: { id: voice_overlay, state: "replying", text: !lambda 'return tab5::tc(x);' }
   on_end:
     - wait_until:
         condition:

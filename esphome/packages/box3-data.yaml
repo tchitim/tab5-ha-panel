@@ -1,6 +1,7 @@
 # S3-BOX-3：從 HA 收資料、更新畫面、送指令。實體在 box3-entities.yaml。
 esphome:
   includes:
+    - tab5_s2t.h
     - tab5_ui.h
 
 globals:

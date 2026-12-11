@@ -29,6 +29,8 @@ for slot, ent, attr in SOURCES:
     entity_id: ${{{ent}}}
     attribute: {attr}_{i}
     internal: true
+    filters:
+      - lambda: 'return tab5::tc(x);'
     on_value:
       - lambda: 'tab5::lib_item[{slot}][{i}] = x;'
       - script.execute: lib_render_soon
