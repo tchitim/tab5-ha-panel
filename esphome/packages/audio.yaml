@@ -31,8 +31,8 @@ speaker:
     i2s_dout_pin: GPIO26
     audio_dac: es8388_dac
     dac_type: external
-    channel: stereo
-    buffer_duration: 500ms
+    channel: mono              # 跟 ESPHome 官方 Tab5 設定一致；公告音是單聲道
+    buffer_duration: 100ms
     bits_per_sample: 16bit
     sample_rate: 48000
 

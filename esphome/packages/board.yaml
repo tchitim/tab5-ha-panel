@@ -41,8 +41,15 @@ psram:
 
 logger:
   # 暫時：音訊除錯用 DEBUG，吵的元件壓回 INFO/WARN。查完喇叭問題改回 level: INFO 並刪掉 logs。
-  level: DEBUG
+  level: VERBOSE
   logs:
+    script: INFO
+    library: INFO
+    micro_wake_word: INFO
+    ring_buffer: INFO
+    preferences: INFO
+    rx8130: INFO
+    time: INFO
     sensor: INFO
     text_sensor: INFO
     binary_sensor: INFO
