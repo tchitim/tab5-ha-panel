@@ -40,7 +40,28 @@ psram:
   speed: 200MHz
 
 logger:
-  level: INFO
+  # 暫時：音訊除錯用 DEBUG，吵的元件壓回 INFO/WARN。查完喇叭問題改回 level: INFO 並刪掉 logs。
+  level: DEBUG
+  logs:
+    sensor: INFO
+    text_sensor: INFO
+    binary_sensor: INFO
+    homeassistant.sensor: WARN
+    homeassistant.text_sensor: WARN
+    homeassistant.binary_sensor: WARN
+    lvgl: WARN
+    light: INFO
+    select: INFO
+    number: INFO
+    switch: INFO
+    online_image: INFO
+    http_request: INFO
+    api: INFO
+    api.connection: INFO
+    api.service: INFO
+    scheduler: INFO
+    wifi: INFO
+    esp32_hosted: INFO
   hardware_uart: USB_SERIAL_JTAG
 
 api:
