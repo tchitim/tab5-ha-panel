@@ -153,9 +153,9 @@ switch:
     restore_mode: ALWAYS_ON
     internal: true
   - platform: gpio
-    id: speaker_enable
+    id: speaker_enable           # 喇叭擴大機：平常關著，要播放時才開（見 audio.yaml）
     pin: { pi4ioe5v6408: pi4ioe1, number: 1 }
-    restore_mode: ALWAYS_ON
+    restore_mode: ALWAYS_OFF
     internal: true
   - platform: gpio
     id: external_5v_power        # Grove 的 5V，接 LD2410C 時要開

@@ -63,3 +63,27 @@ media_player:
       format: FLAC
       sample_rate: 16000
       num_channels: 1
+    # 擴大機只在播放時開。一直開著的話，開機時音訊晶片還沒設定好、I2S 剛啟動的雜訊
+    # 都會被放大從喇叭出來，待機時也會有底噪。
+    on_announcement:
+      - script.stop: amp_off_soon
+      - switch.turn_on: speaker_enable
+    on_play:
+      - script.stop: amp_off_soon
+      - switch.turn_on: speaker_enable
+    on_idle:
+      - script.execute: amp_off_soon
+
+script:
+  # 播完半秒後關擴大機；這半秒內又開始播就不關
+  - id: amp_off_soon
+    mode: restart
+    then:
+      - delay: 500ms
+      - if:
+          condition:
+            and:
+              - not: { media_player.is_announcing: tab5_player }
+              - not: { media_player.is_playing: tab5_player }
+          then:
+            - switch.turn_off: speaker_enable
