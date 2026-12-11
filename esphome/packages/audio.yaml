@@ -53,6 +53,12 @@ esphome:
         - select.set:
             id: es8388_dac_output
             option: LINE1
+  # 重開機（刷機、按 Restart）前先關擴大機。擴大機的開關接在 IO 擴充晶片上，
+  # 主晶片重啟時它不會跟著重置，開著的話重啟那幾秒的雜訊會直接從喇叭出來。
+  on_shutdown:
+    - priority: 700
+      then:
+        - switch.turn_off: speaker_enable
 
 media_player:
   - platform: speaker
