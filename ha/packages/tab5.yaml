@@ -250,6 +250,8 @@ template:
             {% set e = integration_entities('music_assistant') | select('match', 'media_player\\.') | first | default('') %}
             {{ config_entry_id(e) if e else '' }}
           i: "{{ trigger.event.data.idx | int(-1) }}"
+          apage: "{{ [trigger.event.data.apage | default(0) | int(0), 0] | max }}"   # 專輯第幾頁（0 起算）
+          tpage: "{{ [trigger.event.data.tpage | default(0) | int(0), 0] | max }}"   # 歌曲第幾頁
           names: "{{ (state_attr('sensor.tab5_library', 'artist') or '').split(';') }}"
           artist_name: "{{ names[i].split('|')[0] if 0 <= i < (names | count) else '' }}"
           artist_uris: "{{ state_attr('sensor.tab5_library', 'artist_uri') or [] }}"
@@ -259,11 +261,11 @@ template:
       - condition: template
         value_template: "{{ ma_entry != '' and artist_name != '' }}"
       - action: music_assistant.search
-        data: { config_entry_id: "{{ ma_entry }}", name: "{{ artist_name }}", media_type: [album], limit: 30 }
+        data: { config_entry_id: "{{ ma_entry }}", name: "{{ artist_name }}", media_type: [album], limit: 50 }
         response_variable: r_alb
         continue_on_error: true
       - action: music_assistant.search
-        data: { config_entry_id: "{{ ma_entry }}", name: "{{ artist_name }}", media_type: [track], limit: 30 }
+        data: { config_entry_id: "{{ ma_entry }}", name: "{{ artist_name }}", media_type: [track], limit: 50 }
         response_variable: r_trk
         continue_on_error: true
       - variables:
@@ -278,7 +280,9 @@ template:
                 {% set who = (it.artists | default([])) | map(attribute='name') | map('lower') | list %}
                 {% if an in who %}{% set mine.l = mine.l + [it] %}{% endif %}
               {% endfor %}
-              {% set use = (mine.l if mine.l else all)[:12] %}
+              {% set full = mine.l if mine.l else all %}
+              {% set pg = apage if k == 'album' else tpage %}
+              {% set use = full[pg * 12:(pg + 1) * 12] %}
               {% set it_ns = namespace(t=[], u=[], e=[]) %}
               {% for it in use %}
                 {% set name = (it.name | default('') | string | replace('|', ' ') | replace(';', ' '))[:40] %}
@@ -293,7 +297,7 @@ template:
                 {% set it_ns.e = it_ns.e + [e] %}
                 {% set it_ns.u = it_ns.u + [it.uri | default('')] %}
               {% endfor %}
-              {% set ns.out = dict(ns.out, **{k: {'t': it_ns.t | join(';'), 'u': it_ns.u, 'e': it_ns.e + [''] * 12}}) %}
+              {% set ns.out = dict(ns.out, **{k: {'t': it_ns.t | join(';'), 'u': it_ns.u, 'e': it_ns.e + [''] * 12, 'p': ((full | count) + 11) // 12}}) %}
             {% endfor %}
             {{ ns.out }}
     sensor:
@@ -307,6 +311,8 @@ template:
           album_uri: "{{ det.album.u }}"
           track_uri: "{{ det.track.u }}"
           artist_uri: "{{ [artist_uri] }}"
+          album_pages: "{{ det.album.p }}"
+          track_pages: "{{ det.track.p }}"
           album_0: "{{ det.album.e[0] }}"
           album_1: "{{ det.album.e[1] }}"
           album_2: "{{ det.album.e[2] }}"

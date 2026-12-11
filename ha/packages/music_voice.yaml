@@ -120,11 +120,16 @@ script:
               entity_id: "{{ to_stop }}"
             continue_on_error: true
       # 播放（只帶有填的欄位）
+      # 單首歌 + radio_mode：Music Assistant 的電台模式只會排「相似的歌」，不會先播你點的那首。
+      # 所以先正常播這首，再把相似的歌接在後面。
       - variables:
+          mtype: "{{ media_type if media_type is defined and media_type else 'track' }}"
+          want_radio: "{{ radio_mode if radio_mode is defined else false }}"
+          track_then_radio: "{{ mtype == 'track' and want_radio }}"
           pdata: >
             {% set d = {'media_id': media_id,
-                        'media_type': media_type if media_type is defined and media_type else 'track',
-                        'radio_mode': radio_mode if radio_mode is defined else false,
+                        'media_type': mtype,
+                        'radio_mode': false if track_then_radio else want_radio,
                         'enqueue': 'replace'} %}
             {% if artist is defined and artist %}{% set d = dict(d, artist=artist) %}{% endif %}
             {% if album is defined and album %}{% set d = dict(d, album=album) %}{% endif %}
@@ -133,3 +138,13 @@ script:
         target:
           entity_id: "{{ primary }}"
         data: "{{ pdata }}"
+      - if:
+          - condition: template
+            value_template: "{{ track_then_radio }}"
+        then:
+          - delay: 2
+          - action: music_assistant.play_media
+            target:
+              entity_id: "{{ primary }}"
+            data: "{{ dict(pdata, radio_mode=true, enqueue='add') }}"
+            continue_on_error: true

@@ -578,6 +578,22 @@ text_sensor:
     on_value:
       - lambda: 'tab5::lib_item[5][11] = x;'
       - script.execute: lib_render_soon
+  - platform: homeassistant          # 歌手頁這一類總共幾頁
+    id: ha_art_pages_0
+    entity_id: ${e_artist}
+    attribute: album_pages
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_pages[0] = atoi(x.c_str());'
+      - script.execute: lib_render_soon
+  - platform: homeassistant          # 歌手頁這一類總共幾頁
+    id: ha_art_pages_1
+    entity_id: ${e_artist}
+    attribute: track_pages
+    internal: true
+    on_value:
+      - lambda: 'tab5::lib_pages[1] = atoi(x.c_str());'
+      - script.execute: lib_render_soon
   - platform: homeassistant          # 每次搜尋完都會變，用來結束「載入中」
     id: ha_art_ts
     entity_id: ${e_artist}
@@ -606,6 +622,16 @@ script:
             lv_obj_add_flag(id(lb_cats), LV_OBJ_FLAG_HIDDEN);
             lv_obj_remove_flag(id(lb_det), LV_OBJ_FLAG_HIDDEN);
             lv_label_set_text(id(lb_art_name), tab5::lib_artist.c_str());
+            // 分頁：超過一頁才顯示「‹ 1/3 ›」
+            int pages = tab5::lib_pages[tab - 4], page = tab5::lib_page[tab - 4];
+            if (pages > 1) {
+              lv_obj_remove_flag(id(lb_pager), LV_OBJ_FLAG_HIDDEN);
+              lv_label_set_text(id(lb_page_t), str_sprintf("%d/%d", page + 1, pages).c_str());
+              lv_obj_set_style_opa(id(lb_prev), page > 0 ? LV_OPA_COVER : LV_OPA_30, 0);
+              lv_obj_set_style_opa(id(lb_next), page + 1 < pages ? LV_OPA_COVER : LV_OPA_30, 0);
+            } else {
+              lv_obj_add_flag(id(lb_pager), LV_OBJ_FLAG_HIDDEN);
+            }
           } else {
             lv_obj_remove_flag(id(lb_cats), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(lb_det), LV_OBJ_FLAG_HIDDEN);
@@ -676,16 +702,44 @@ script:
           for (auto &it : tab5::lib_item[2])
             if (!it.empty()) items.push_back(it);
           tab5::lib_artist = idx < (int) items.size() ? tab5::split(items[idx], '|')[0] : "";
+          tab5::lib_artist_idx = idx;
+          tab5::lib_page[0] = tab5::lib_page[1] = 0;
+          tab5::lib_pages[0] = tab5::lib_pages[1] = 0;
           for (auto &it : tab5::lib_item[4]) it.clear();      // 上一位歌手的清單先清掉
           for (auto &it : tab5::lib_item[5]) it.clear();
-          tab5::lib_loading = true;
-          tab5::lib_timeout = false;
           tab5::lib_tab = 4;
+      - script.execute: lib_artist_fetch
+
+  # 歌手頁換頁：delta = -1 / +1（目前這一類：專輯或歌曲）
+  - id: lib_page_step
+    parameters:
+      delta: int
+    then:
+      - if:
+          condition:
+            lambda: |-
+              int k = tab5::lib_tab - 4;
+              if (k < 0 || k > 1 || tab5::lib_loading) return false;
+              int p = tab5::lib_page[k] + delta;
+              if (p < 0 || p >= tab5::lib_pages[k]) return false;
+              tab5::lib_page[k] = p;
+              for (auto &it : tab5::lib_item[tab5::lib_tab]) it.clear();
+              return true;
+          then:
+            - script.execute: lib_artist_fetch
+
+  # 請 HA 搜尋這位歌手的專輯和歌曲（帶目前的頁數）
+  - id: lib_artist_fetch
+    mode: restart
+    then:
+      - lambda: 'tab5::lib_loading = true; tab5::lib_timeout = false;'
       - script.execute: lib_render
       - homeassistant.event:
           event: esphome.tab5_artist
           data:
-            idx: !lambda 'return to_string(idx);'
+            idx: !lambda 'return to_string(tab5::lib_artist_idx);'
+            apage: !lambda 'return to_string(tab5::lib_page[0]);'
+            tpage: !lambda 'return to_string(tab5::lib_page[1]);'
       # 15 秒都沒回應（HA 沒裝 tab5.yaml、搜尋失敗…）就別一直轉
       - delay: 15s
       - if:
@@ -836,6 +890,40 @@ lvgl:
                   bg_opa: TRANSP
                   on_click: [ script.execute: { id: lib_tab_set, tab: 5 } ]
                   widgets: [ label: { id: lb_t5_t, text: "歌曲", align: CENTER, text_color: "${c_text2}" } ]
+              - obj:                 # 換頁：‹ 1/3 ›（超過一頁才出現）
+                  id: lb_pager
+                  hidden: true
+                  x: 632
+                  y: 0
+                  width: 208
+                  height: 48
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  radius: 0
+                  scrollable: false
+                  widgets:
+                    - button:
+                        id: lb_prev
+                        x: 0
+                        y: 0
+                        width: 56
+                        height: 48
+                        radius: 24
+                        bg_color: ${c_card}
+                        on_click: [ script.execute: { id: lib_page_step, delta: -1 } ]
+                        widgets: [ label: { text: "\U000F0141", text_font: i24, align: CENTER } ]
+                    - label: { id: lb_page_t, text: "1/1", x: 56, y: 12, width: 96, text_align: CENTER, text_color: "${c_text2}" }
+                    - button:
+                        id: lb_next
+                        x: 152
+                        y: 0
+                        width: 56
+                        height: 48
+                        radius: 24
+                        bg_color: ${c_card}
+                        on_click: [ script.execute: { id: lib_page_step, delta: 1 } ]
+                        widgets: [ label: { text: "\U000F0142", text_font: i24, align: CENTER } ]
               - button:
                   x: 872
                   y: 0

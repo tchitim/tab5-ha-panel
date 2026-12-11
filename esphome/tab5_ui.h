@@ -79,6 +79,9 @@ inline std::vector<std::string> split(const std::string &s, char sep) {
 inline std::string lib_item[6][12];
 inline int lib_tab = 0;
 inline std::string lib_artist;        // 歌手頁的歌手名字
+inline int lib_artist_idx = -1;       // 歌手頁是歌手清單的第幾個（換頁時重送給 HA）
+inline int lib_page[2] = {0, 0};      // 歌手頁目前第幾頁：[0] 專輯、[1] 歌曲
+inline int lib_pages[2] = {0, 0};     // 各有幾頁（HA 回報）
 inline bool lib_loading = false;      // 歌手頁等 HA 搜尋中
 inline bool lib_timeout = false;      // 等太久沒回應
 
