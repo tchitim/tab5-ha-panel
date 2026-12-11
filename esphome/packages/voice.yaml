@@ -1,6 +1,5 @@
-# 語音助理：本機喚醒詞「Okay Nabu」。
-# Tab5 的麥克風和喇叭共用一條 I2S，同一時間只能有一個在用：
-# 播放時喚醒詞一定要停，播完才開回來（所以回覆中不能用「Stop」打斷，改按右上角 X）。
+# 語音助理：本機喚醒詞「Okay Nabu」，回覆時說「Stop」可以打斷。
+# I2S 是 full_duplex（見 audio.yaml），所以播放中麥克風可以繼續聽。
 # 畫面上的覆蓋層在 ui-overlays.yaml（vo_*）。
 substitutions:
   wake_model_okay_nabu: https://raw.githubusercontent.com/esphome/micro-wake-word-models/main/models/v2/okay_nabu.json
@@ -45,6 +44,8 @@ voice_assistant:
   on_stt_end:
     - lvgl.label.update: { id: vo_heard, text: !lambda return x; }
   on_tts_start:
+    - micro_wake_word.enable_model: stop
+    - micro_wake_word.start:
     - script.execute: { id: voice_overlay, state: "replying", text: !lambda return x; }
   on_end:
     - wait_until:
@@ -54,13 +55,14 @@ voice_assistant:
     - wait_until:
         not:
           media_player.is_announcing: tab5_player
+    - micro_wake_word.disable_model: stop
     - delay: 4s
     - script.execute: { id: voice_overlay, state: "idle", text: "" }
-    - script.execute: mww_start_if_quiet
+    - micro_wake_word.start:
   on_error:
     - script.execute: { id: voice_overlay, state: "error", text: !lambda return message; }
   on_client_connected:
-    - script.execute: mww_start_if_quiet
+    - micro_wake_word.start:
   on_client_disconnected:
     - micro_wake_word.stop:
 
@@ -68,21 +70,10 @@ esphome:
   on_boot:
     - priority: -100
       then:
-        # 共用 I2S，回覆中不能聽「Stop」，這個模型一律關著
+        # 「Stop」只在回覆中才聽，平常關掉避免誤觸
         - micro_wake_word.disable_model: stop
 
 script:
-  # 喇叭沒在播才開喚醒詞（避免搶走喇叭的 I2S）
-  - id: mww_start_if_quiet
-    then:
-      - if:
-          condition:
-            and:
-              - not: { media_player.is_announcing: tab5_player }
-              - not: { media_player.is_playing: tab5_player }
-              - not: { voice_assistant.is_running: }
-          then:
-            - micro_wake_word.start:
   # 覆蓋層的關閉鍵
   - id: voice_close
     then:

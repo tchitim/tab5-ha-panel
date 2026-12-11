@@ -428,7 +428,7 @@ lvgl:
                   - label:
                       x: 280
                       y: 236
-                      text: "按右上角的 X 可以隨時打斷"
+                      text: "說「Stop」可以隨時打斷"
                       text_color: ${c_text3}
                   - button:
                       x: 928

@@ -1,6 +1,9 @@
 # 音訊：ES8388 播放（內建喇叭走 LINE1）、ES7210 雙麥克風
+# 麥克風和喇叭共用同一組 I2S 時脈。full_duplex 讓兩邊可以同時運作
+# （回覆中還能聽「Stop」），條件是兩邊取樣率、位元數要一樣，所以喇叭也用 16 kHz。
 i2s_audio:
   - id: i2s_bus
+    full_duplex: true
     i2s_lrclk_pin: GPIO29
     i2s_bclk_pin: GPIO27
     i2s_mclk_pin: GPIO30
@@ -34,7 +37,7 @@ speaker:
     channel: mono              # 跟 ESPHome 官方 Tab5 設定一致；公告音是單聲道
     buffer_duration: 100ms
     bits_per_sample: 16bit
-    sample_rate: 48000
+    sample_rate: 16000
 
 select:
   - platform: es8388
@@ -58,18 +61,5 @@ media_player:
     announcement_pipeline:
       speaker: tab5_speaker
       format: FLAC
-      sample_rate: 48000
+      sample_rate: 16000
       num_channels: 1
-    # 麥克風和喇叭共用同一條 I2S 匯流排，不能同時用：任何播放開始前先停掉喚醒詞，
-    # 不然喇叭會一直「Parent bus is busy」打不開。播完（on_idle）再開回來。
-    on_announcement:
-      - micro_wake_word.stop:
-    on_play:
-      - micro_wake_word.stop:
-    on_idle:
-      - if:
-          condition:
-            not:
-              voice_assistant.is_running:
-          then:
-            - micro_wake_word.start:
