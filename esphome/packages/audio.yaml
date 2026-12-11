@@ -63,17 +63,9 @@ media_player:
     # 麥克風和喇叭共用同一條 I2S 匯流排，不能同時用：任何播放開始前先停掉喚醒詞，
     # 不然喇叭會一直「Parent bus is busy」打不開。播完（on_idle）再開回來。
     on_announcement:
-      - if:
-          condition:
-            microphone.is_capturing: tab5_mic
-          then:
-            - micro_wake_word.stop:
+      - micro_wake_word.stop:
     on_play:
-      - if:
-          condition:
-            microphone.is_capturing: tab5_mic
-          then:
-            - micro_wake_word.stop:
+      - micro_wake_word.stop:
     on_idle:
       - if:
           condition:
