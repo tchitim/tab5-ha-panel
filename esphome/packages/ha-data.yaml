@@ -11,13 +11,26 @@ globals:
   - { id: m_state, type: std::string, initial_value: '""' }
   - { id: m_pos, type: float, initial_value: "NAN" }
   - { id: m_dur, type: float, initial_value: "NAN" }
-  - { id: m_ts, type: float, initial_value: "NAN" }
+  - { id: m_ts, type: double, initial_value: "NAN" }   # Unix 時間；float 只有 7 位有效數字，會差到 ±128 秒
   - { id: m_title, type: std::string, initial_value: '""' }
   - { id: m_artist, type: std::string, initial_value: '""' }
   - { id: w_cond, type: std::string, initial_value: '""' }
   - { id: w_temp, type: float, initial_value: "NAN" }
 
 text_sensor:
+  # 播放位置是「幾點幾分幾秒時播到第幾秒」。時間戳記有 10 位數，當數字感測器（float）傳會被
+  # 四捨五入到 128 秒，進度就不會動，所以當文字收、自己轉成 double。
+  - platform: homeassistant
+    id: ha_music_pos_ts
+    entity_id: ${e_music}
+    attribute: pos_ts
+    internal: true
+    on_value:
+      - lambda: |-
+          char *end;
+          double v = strtod(x.c_str(), &end);
+          id(m_ts) = (end == x.c_str()) ? NAN : v;
+      - script.execute: refresh_progress
   # ── 廚房喇叭電量（主頁面板電池卡下方）──
   - platform: homeassistant
     id: ha_kitchen_batt
@@ -224,14 +237,6 @@ sensor:
           id(m_dur) = x;
           lv_label_set_text(id(mu_dur), tab5::mmss(x).c_str());
   - platform: homeassistant
-    id: ha_music_pos_ts
-    entity_id: ${e_music}
-    attribute: pos_ts
-    internal: true
-    on_value:
-      - lambda: 'id(m_ts) = x;'
-      - script.execute: refresh_progress
-  - platform: homeassistant
     id: ha_music_volume
     entity_id: ${e_music}
     attribute: volume
@@ -422,7 +427,7 @@ script:
           }
           auto now = id(ha_time).now();
           if (id(m_state) == "playing" && now.is_valid() && !std::isnan(id(m_ts)))
-            pos += (float) now.timestamp - id(m_ts);
+            pos += (float) ((double) now.timestamp - id(m_ts));
           if (pos > dur) pos = dur;
           if (pos < 0) pos = 0;
           lv_bar_set_value(id(mu_prog), (int) (pos / dur * 1000), LV_ANIM_OFF);

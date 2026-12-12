@@ -9,7 +9,7 @@ globals:
   - { id: bx_m_on, type: bool, initial_value: "false" }
   - { id: bx_m_pos_v, type: float, initial_value: "NAN" }
   - { id: bx_m_dur_v, type: float, initial_value: "NAN" }
-  - { id: bx_m_ts, type: float, initial_value: "NAN" }
+  - { id: bx_m_ts, type: double, initial_value: "NAN" }   # Unix 時間；float 只有 7 位有效數字，會差到 ±128 秒
   - { id: bx_title_v, type: std::string, initial_value: '""' }
   - { id: bx_artist_v, type: std::string, initial_value: '""' }
   - { id: bx_piano_since, type: uint32_t, initial_value: "0" }
@@ -20,6 +20,19 @@ globals:
   - { id: bx_tin, type: float, initial_value: "NAN" }
 
 text_sensor:
+  # 播放位置是「幾點幾分幾秒時播到第幾秒」。時間戳記有 10 位數，當數字感測器（float）傳會被
+  # 四捨五入到 128 秒，進度就不會動，所以當文字收、自己轉成 double。
+  - platform: homeassistant
+    id: bx_ha_m_ts
+    entity_id: ${bx_music}
+    attribute: pos_ts
+    internal: true
+    on_value:
+      - lambda: |-
+          char *end;
+          double v = strtod(x.c_str(), &end);
+          id(bx_m_ts) = (end == x.c_str()) ? NAN : v;
+      - script.execute: bx_refresh_progress
   # 音樂
   - platform: homeassistant
     id: bx_ha_m_state
@@ -167,14 +180,6 @@ sensor:
           id(bx_m_dur_v) = x;
           lv_label_set_text(id(bx_m_dur), tab5::mmss(x).c_str());
   - platform: homeassistant
-    id: bx_ha_m_ts
-    entity_id: ${bx_music}
-    attribute: pos_ts
-    internal: true
-    on_value:
-      - lambda: 'id(bx_m_ts) = x;'
-      - script.execute: bx_refresh_progress
-  - platform: homeassistant
     id: bx_ha_m_vol
     entity_id: ${bx_music}
     attribute: volume
@@ -284,7 +289,7 @@ script:
           }
           auto now = id(ha_time).now();
           if (id(bx_m_state) == "playing" && now.is_valid() && !std::isnan(id(bx_m_ts)))
-            pos += (float) now.timestamp - id(bx_m_ts);
+            pos += (float) ((double) now.timestamp - id(bx_m_ts));
           pos = std::max(0.0f, std::min(pos, dur));
           lv_bar_set_value(id(bx_m_prog), (int) (pos / dur * 1000), LV_ANIM_OFF);
           lv_label_set_text(id(bx_m_pos), tab5::mmss(pos).c_str());
